@@ -2,13 +2,20 @@ import { templates, calculators, pregnancyDates, ivRates } from "./tools.mjs";
 
 const monitoringIds = ["ctg", "postpartum_monitoring"];
 const groups = [
-  { id: "handoffs", title: "Handoffs", tools: templates.filter(entry => !monitoringIds.includes(entry.id)) },
-  { id: "monitoring", title: "Monitoring", tools: templates.filter(entry => monitoringIds.includes(entry.id)) },
-  { id: "calculators", title: "Calculators", tools: calculators }
+  { id: "handoffs", title: "Handoff templates", icon: "folder", tools: templates.filter(entry => !monitoringIds.includes(entry.id)) },
+  { id: "monitoring", title: "Monitoring", icon: "clock", tools: templates.filter(entry => monitoringIds.includes(entry.id)) },
+  { id: "calculators", title: "Calculators", icon: "grid", tools: calculators }
 ];
-const toolId = new URLSearchParams(location.search).get("tool");
-const tool = [...templates, ...calculators].find(entry => entry.id === toolId);
+const library = [...templates, ...calculators];
+const params = new URLSearchParams(location.search);
+const tool = library.find(entry => entry.id === params.get("tool"));
+const activeGroup = groups.find(group => group.tools.includes(tool));
 const main = document.querySelector("#main");
+const sidebar = document.querySelector("#sidebar-navigation");
+const navToggle = document.querySelector(".nav-toggle");
+const searchInput = document.querySelector("#site-search");
+const searchForm = searchInput.form;
+document.body.classList.toggle("viewing-tool", Boolean(tool));
 
 const searchAliases = {
   transfer: "movement bed room",
@@ -21,81 +28,157 @@ const searchAliases = {
   flow_rate: "fluids drip drops minute infusion"
 };
 
+function toolLink(entry) {
+  return `./?tool=${entry.id}`;
+}
+
+function icon(name) {
+  return `<span class="icon icon-${name}" aria-hidden="true"></span>`;
+}
+
+function navLink(id, label, symbol, href) {
+  return `<a class="nav-link" href="${href}" data-section="${id}">${icon(symbol)}${label}</a>`;
+}
+
+sidebar.innerHTML = navLink("overview", "Overview", "home", "./") + groups.map(group =>
+  navLink(group.id, group.title, group.icon, `./#${group.id}`)
+).join("");
+
+function updateNavigation() {
+  const fragment = location.hash.slice(1);
+  const current = activeGroup?.id || (groups.some(group => group.id === fragment) ? fragment : "overview");
+  for (const link of sidebar.querySelectorAll(".nav-link")) {
+    const active = link.dataset.section === current;
+    link.classList.toggle("is-current", active);
+    if (active && !tool) link.setAttribute("aria-current", current === "overview" ? "page" : "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function setMenuOpen(open) {
+  navToggle.setAttribute("aria-expanded", String(open));
+  sidebar.closest(".sidebar").classList.toggle("is-open", open);
+}
+
+navToggle.addEventListener("click", () => setMenuOpen(navToggle.getAttribute("aria-expanded") !== "true"));
+searchInput.addEventListener("focus", () => setMenuOpen(false));
+sidebar.addEventListener("click", event => {
+  if (event.target.closest("a")) setMenuOpen(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+    setMenuOpen(false);
+    navToggle.focus();
+  }
+});
+window.addEventListener("hashchange", updateNavigation);
+updateNavigation();
+
+searchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const query = searchInput.value.trim();
+  if (!query) return;
+  if (tool) location.assign(`./#search=${encodeURIComponent(query)}`);
+  else document.querySelector("#search-results-title").focus();
+});
+
+function sticker(entry) {
+  return `<span class="sticker sticker-${entry.id}" aria-hidden="true"></span>`;
+}
+
+function toolCard(entry, compact = false) {
+  return `<a class="tool-card${compact ? " compact-card" : ""}" href="${toolLink(entry)}">
+    <span class="card-art card-art-${entry.id}">${sticker(entry)}</span>
+    <div class="card-content"><h3>${entry.title}</h3><p>${entry.summary}</p></div>
+  </a>`;
+}
+
+function sectionHeading(id, title, symbol) {
+  return `<div class="section-head">${icon(symbol)}<h2 id="${id}">${title}</h2></div>`;
+}
+
 function searchWords(value) {
   return value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 }
 
 function renderHome() {
-  main.innerHTML = `<header class="home-header">
-    <span class="brand-mark" aria-hidden="true"></span>
-    <div><p class="eyebrow">OB-GYN rotation</p><h1>Ward tools</h1></div>
-  </header>
-  <form class="tool-search" role="search" aria-label="Tool library">
-    <label class="visually-hidden" for="tool-search">Search tools</label>
-    <span class="search-icon" aria-hidden="true"></span>
-    <input id="tool-search" type="search" placeholder="Search tools" autocomplete="off" enterkeyhint="search">
-    <button class="clear-search" type="button" aria-label="Clear search" hidden><span aria-hidden="true">×</span></button>
-  </form>
-  <p class="search-status visually-hidden" id="search-status" role="status"></p>
-  <div class="library" id="library">
-    ${groups.map(group => `<section class="tool-group" id="${group.id}" aria-labelledby="${group.id}-heading">
-      <h2 id="${group.id}-heading">${group.title}</h2>
-      <ul class="tool-list" role="list">
-        ${group.tools.map(entry => `<li id="tool-${entry.id}"><a href="./?tool=${entry.id}">${entry.title}</a></li>`).join("")}
-      </ul>
-    </section>`).join("")}
-  </div>`;
+  const [handoffs, monitoring] = groups;
+  const quickLinks = [
+    ["Handoffs", "#handoffs", handoffs.tools[0]],
+    ["Monitoring", "#monitoring", monitoring.tools[0]],
+    ["OB Wheels", toolLink(calculators[0]), calculators[0]],
+    ["IV flow rate", toolLink(calculators[1]), calculators[1]]
+  ];
+  main.innerHTML = `<div id="overview-content">
+    <header class="intro">
+      <div class="intro-art"><img src="./assets/ward-clipboard.webp" alt="" width="300" height="300" fetchpriority="high"></div>
+      <div class="intro-copy">
+        <p class="eyebrow">OB-GYN rotation</p>
+        <h1>Ward workflow tools</h1>
+        <p class="intro-description">Handoffs, monitoring, and ward calculations.</p>
+      </div>
+      <a class="button outline-button" href="#library">Browse tools</a>
+    </header>
+    <section class="tool-section quick-access" aria-labelledby="quick-access-title">
+      ${sectionHeading("quick-access-title", "Quick access", "sparkle")}
+      <div class="quick-grid">
+        ${quickLinks.map(([label, href, entry]) => `<a class="quick-link" href="${href}">${sticker(entry)}<span>${label}</span></a>`).join("")}
+      </div>
+    </section>
+    <div id="library">
+      ${groups.map(group => `<section class="tool-section" id="${group.id}" aria-labelledby="${group.id}-title">
+        ${sectionHeading(group.id + "-title", group.title, group.icon)}
+        <div class="tool-grid${group.id === "handoffs" ? "" : " compact-grid"}">
+          ${group.tools.map(entry => toolCard(entry, group.id !== "handoffs")).join("")}
+        </div>
+      </section>`).join("")}
+    </div>
+  </div>
+  <section class="search-results" id="search-results" aria-labelledby="search-results-title" hidden>
+    <h1 id="search-results-title" tabindex="-1">Search results</h1>
+    <p id="search-summary" role="status"></p>
+    <div class="tool-grid" id="search-cards"></div>
+  </section>`;
 
-  const search = document.querySelector("#tool-search");
-  const clear = document.querySelector(".clear-search");
-  const status = document.querySelector("#search-status");
-  const searchable = groups.map(group => ({
-    section: document.getElementById(group.id),
-    rows: group.tools.map(entry => ({
-      row: document.getElementById("tool-" + entry.id),
-      words: searchWords(`${entry.id} ${entry.title} ${entry.summary} ${searchAliases[entry.id] || ""}`)
-    }))
+  const overview = document.querySelector("#overview-content");
+  const results = document.querySelector("#search-results");
+  const summary = document.querySelector("#search-summary");
+  const resultCards = document.querySelector("#search-cards");
+  const searchable = library.map(entry => ({
+    entry,
+    words: searchWords(`${entry.id} ${entry.title} ${entry.summary} ${searchAliases[entry.id]}`)
   }));
 
   function updateSearch() {
-    const query = search.value.trim();
-    const terms = searchWords(query);
-    let matches = 0;
+    const query = searchInput.value.trim();
+    overview.hidden = Boolean(query);
+    results.hidden = !query;
+    if (!query) return;
 
-    for (const { section, rows } of searchable) {
-      let groupMatches = 0;
-      for (const { row, words } of rows) {
-        const visible = !query || (terms.length > 0 && terms.every(term => words.some(word => word.startsWith(term))));
-        row.hidden = !visible;
-        if (visible) groupMatches++;
-      }
-      section.hidden = groupMatches === 0;
-      matches += groupMatches;
-    }
-
-    clear.hidden = !search.value;
-    status.classList.toggle("visually-hidden", !query || matches > 0);
-    status.textContent = query ? (matches ? `${matches} ${matches === 1 ? "tool" : "tools"} found.` : "No tools found.") : "";
+    const words = searchWords(query);
+    const matches = words.length
+      ? searchable.filter(item => words.every(word => item.words.some(candidate => candidate.startsWith(word))))
+      : [];
+    summary.textContent = matches.length
+      ? `${matches.length} ${matches.length === 1 ? "tool" : "tools"} found for “${query}”.`
+      : `No tools found for “${query}”. Try a tool name or a term like “handoff” or “IV”.`;
+    resultCards.innerHTML = matches.map(({ entry }) => toolCard(entry)).join("");
   }
 
   function restoreSearch() {
-    search.value = new URLSearchParams(location.hash.slice(1)).get("search") || "";
+    searchInput.value = new URLSearchParams(location.hash.slice(1)).get("search") || "";
     updateSearch();
   }
 
-  search.addEventListener("input", updateSearch);
-  clear.addEventListener("click", () => {
-    search.value = "";
-    if (location.hash.startsWith("#search=")) history.replaceState(null, "", location.pathname + location.search);
-    updateSearch();
-    search.focus();
-  });
-  search.form.addEventListener("submit", event => {
-    event.preventDefault();
-    if (search.value.trim()) document.querySelector(".tool-list li:not([hidden]) a")?.focus();
-  });
+  searchInput.addEventListener("input", updateSearch);
   window.addEventListener("hashchange", event => {
     if ([location.hash, new URL(event.oldURL).hash].some(hash => hash.startsWith("#search="))) restoreSearch();
+  });
+  document.addEventListener("click", event => {
+    if (event.target.closest(".brand, .header-library, .nav-link") && searchInput.value) {
+      searchInput.value = "";
+      updateSearch();
+    }
   });
   restoreSearch();
 }
@@ -245,8 +328,10 @@ function renderTool(entry) {
     <button type="button" class="quiet-button" id="reset-tool">Reset</button>
   </nav>
   <header class="tool-header">
-    <h1>${entry.title}</h1>
-    <p>${entry.summary}</p>
+    <div class="tool-intro">
+      <span class="tool-emblem card-art-${entry.id}">${sticker(entry)}</span>
+      <div><h1>${entry.title}</h1><p>${entry.summary}</p></div>
+    </div>
   </header>
   <div class="phone-controls" role="group" aria-label="Tool view">
     <button type="button" data-tool-view="form" aria-controls="tool-fields" aria-pressed="true">Form</button>
