@@ -1,6 +1,6 @@
 # OB Ward Templates
 
-A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
+A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, a standalone NST & CTG Interpreter, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
 
 Open the [private hosted site](https://obgyn-ward-templates.sana129129.chatgpt.site/) if you have access, or serve the repository over HTTP for local development:
 
@@ -14,5 +14,9 @@ The site runs with no build step or dependencies. Each tool has a shareable link
 - `styles.css` contains the responsive layouts and component styling.
 - `app.mjs` renders navigation, forms, previews, and interactions.
 - `tools.mjs` defines the tool fields, message templates, and calculation logic.
+- `nst.mjs` holds the BVADC worksheet, ACOG NST and FIGO intrapartum checks, and TEXTPASS formatting.
+- `trace.mjs` plots synchronized FHR and TOCO recordings from `seconds,fhr_bpm,toco` CSV files or synthetic practice data.
+
+The interpreter applies criteria to reviewed manual observations. CSV files stay in the current tab, and contraction marks show approximate timing. Run `node --test tests/nst.test.mjs` to check rule boundaries and CSV validation.
 
 Calculations and message templates support supervised workflow. Confirm charted dating, prescribed infusion rates, and tubing factors using your local clinical process.

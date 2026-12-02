@@ -10,6 +10,8 @@ const assessment = () => area("assessment", "Assessment");
 const plan = () => area("plan", "Plan");
 const dob = (id, label, options = {}) => text(id, label, { type: "date", ...options });
 
+export { text, select, number, section, patient, assessment, plan, line, block, message };
+
 function line(label, value) {
   return value ? `${label}: ${value}` : "";
 }

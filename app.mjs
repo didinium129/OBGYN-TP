@@ -1,12 +1,14 @@
 import { templates, calculators, pregnancyDates, ivRates } from "./tools.mjs";
+import { nstTool, checkNst, syncNstFields, nstReferences } from "./nst.mjs";
+import { bindTracePanel, tracePanel } from "./trace.mjs";
 
 const monitoringIds = ["ctg", "postpartum_monitoring"];
 const groups = [
   { id: "handoffs", title: "Handoff templates", icon: "folder", tools: templates.filter(entry => !monitoringIds.includes(entry.id)) },
-  { id: "monitoring", title: "Monitoring", icon: "clock", tools: templates.filter(entry => monitoringIds.includes(entry.id)) },
+  { id: "monitoring", title: "Monitoring", icon: "clock", tools: [nstTool, ...templates.filter(entry => monitoringIds.includes(entry.id))] },
   { id: "calculators", title: "Calculators", icon: "grid", tools: calculators }
 ];
-const library = [...templates, ...calculators];
+const library = groups.flatMap(group => group.tools);
 const params = new URLSearchParams(location.search);
 const tool = library.find(entry => entry.id === params.get("tool"));
 const activeGroup = groups.find(group => group.tools.includes(tool));
@@ -21,6 +23,7 @@ const searchAliases = {
   transfer: "movement bed room",
   nicu: "baby watch newborn neonatal",
   ctg: "cardiotocography nonstress fetal heart rate",
+  nst_interpreter: "cardiotocography nonstress fetal heart rate toco bvadc veal chops figo interpret text pass",
   postpartum_monitoring: "vital signs vitals post partum",
   textpass: "text pass endorsement",
   preread: "pre read x-ray radiology",
@@ -184,7 +187,7 @@ function renderHome() {
 }
 
 function inputMarkup(field) {
-  const base = `id="field-${field.id}" name="${field.id}"`;
+  const base = `id="field-${field.id}" name="${field.id}" aria-labelledby="label-${field.id}"`;
   let control;
   if (field.type === "select") {
     const choices = field.choices.map(choice => {
@@ -200,7 +203,7 @@ function inputMarkup(field) {
     const keyboard = field.type === "number" ? `inputmode="${field.step ? "decimal" : "numeric"}"` : "";
     control = `<input ${base} type="${field.type || "text"}" ${attributes} ${keyboard}>`;
   }
-  return `<label class="field ${field.wide ? "wide" : ""}" for="field-${field.id}"><span>${field.label}</span>${control}</label>`;
+  return `<label class="field ${field.wide ? "wide" : ""}" for="field-${field.id}"${field.when ? ` data-when="${field.when}"` : ""}><span id="label-${field.id}">${field.label}</span>${control}</label>`;
 }
 
 function localValue(type) {
@@ -225,11 +228,11 @@ function restoreDefaults(form, entry) {
   }
 }
 
-function messagePreview(title, id, secondary = false) {
+function messagePreview(title, id, secondary = false, copyLabel = "Copy message") {
   const heading = secondary ? "h3" : "h2";
   return `<${heading} id="title-${id}">${title}</${heading}>
     <textarea id="${id}" class="output-text ${secondary ? "secondary" : ""}" aria-labelledby="title-${id}" readonly placeholder="Enter details to build your message."></textarea>
-    <div class="actions"><button type="button" class="button primary" data-copy="${id}" ${secondary ? 'aria-label="Copy baby watch update"' : ""}>Copy message</button>
+    <div class="actions"><button type="button" class="button primary" data-copy="${id}" ${secondary ? 'aria-label="Copy baby watch update"' : ""}>${copyLabel}</button>
     <span class="action-status" id="status-${id}" role="status"></span></div>`;
 }
 
@@ -259,6 +262,17 @@ function renderResults(result) {
   });
   list.replaceChildren(...rows);
   document.querySelector("#results-note").textContent = result.note;
+}
+
+function renderNstReview(result) {
+  const review = document.querySelector("#nst-review");
+  review.dataset.tone = result.tone;
+  review.querySelector("h3").textContent = result.title;
+  review.querySelector("ul").replaceChildren(...result.details.map(detail => {
+    const item = document.createElement("li");
+    item.textContent = detail;
+    return item;
+  }));
 }
 
 function bindCounter(form, update) {
@@ -307,8 +321,11 @@ function bindCounter(form, update) {
 function renderTool(entry) {
   document.title = `${entry.title} · OB Ward Templates`;
   main.classList.add("tool-page");
-  const panels = entry.sections.map(({ title, fields }) =>
-    `<fieldset class="panel"><legend>${title}</legend><div class="fields">${fields.map(inputMarkup).join("")}</div></fieldset>`
+  const isNst = entry === nstTool;
+  if (isNst) main.classList.add("nst-page");
+  const panels = entry.sections.map(({ title, fields, mode, when, note }) =>
+    `<fieldset class="panel"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}><legend>${title}</legend>
+    ${note ? `<p class="field-note">${note}</p>` : ""}<div class="fields">${fields.map(inputMarkup).join("")}</div></fieldset>`
   ).join("");
   const counter = entry.id === "flow_rate" ? `<fieldset class="panel counter"><legend>Drip rate counter</legend>
     <p>Tap once for each observed drop.</p>
@@ -317,9 +334,14 @@ function renderTool(entry) {
     <button type="button" class="button" id="reset-counter">Reset counter</button></div>
     <p id="tap-result" role="status">No taps recorded.</p><div><button type="button" class="button" id="apply-rate" disabled>Use observed rate</button></div>
   </fieldset>` : "";
+  const nstReview = isNst ? `<div class="criteria">
+    <h2 id="nst-review-title">Criteria check</h2>
+    <div class="nst-review" id="nst-review" aria-live="polite"><h3></h3><ul></ul></div>
+    <p class="field-note">Based on your entries. Review the original tracing and clinical context with your team.</p>
+  </div>` : "";
   const output = entry.calculator
     ? `<h2 id="output-title">Calculated results</h2><dl class="results" id="results"></dl><p class="results-note" id="results-note" role="status"></p>`
-    : messagePreview("Message preview", "output-title") +
+    : nstReview + (isNst ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
       (entry.secondary ? messagePreview(entry.secondary.title, "secondary-output", true) : "") +
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
 
@@ -335,13 +357,14 @@ function renderTool(entry) {
   </header>
   <div class="phone-controls" role="group" aria-label="Tool view">
     <button type="button" data-tool-view="form" aria-controls="tool-fields" aria-pressed="true">Form</button>
-    <button type="button" data-tool-view="output" aria-controls="tool-output" aria-pressed="false">${entry.calculator ? "Results" : "Preview"}</button>
+    <button type="button" data-tool-view="output" aria-controls="tool-output" aria-pressed="false">${entry.calculator ? "Results" : isNst ? "Review" : "Preview"}</button>
   </div>
   <div class="tool-layout" data-view="form">
     <div class="form-column" id="tool-fields" role="region" aria-label="Tool form" tabindex="-1">
+      ${isNst ? tracePanel + nstReferences : ""}
       <form id="tool-form" class="form-column" autocomplete="off">${panels}</form>${counter}
     </div>
-    <section class="panel output-panel" id="tool-output" tabindex="-1" aria-labelledby="${entry.calculator ? "output-title" : "title-output-title"}">${output}</section>
+    <section class="panel output-panel" id="tool-output" tabindex="-1" aria-labelledby="${isNst ? "nst-review-title" : entry.calculator ? "output-title" : "title-output-title"}">${output}</section>
   </div>`;
 
   const layout = main.querySelector(".tool-layout");
@@ -371,6 +394,7 @@ function renderTool(entry) {
   }
 
   function update() {
+    if (isNst) syncNstFields(form);
     const values = getValues(form);
     const invalid = form.querySelector("input:invalid, select:invalid");
     if (entry.calculator) {
@@ -383,9 +407,13 @@ function renderTool(entry) {
       return;
     }
 
+    if (isNst) renderNstReview(invalid
+      ? { title: "Check the entered values", tone: "pending", details: [`${invalid.labels[0].querySelector("span").textContent}. ${invalid.validationMessage}`] }
+      : checkNst(values));
+
     const ready = entry.ready ? entry.ready(values) : Object.values(values).some(Boolean);
     const secondaryReady = entry.secondary && ["patient", "examTime", "dilation", "effacement", "station", "presentation", "membranes", "fhr"].some(id => values[id]);
-    const messages = [ready ? entry.preview(values) : "", secondaryReady ? entry.secondary.preview(values) : ""];
+    const messages = [ready && !(isNst && invalid) ? entry.preview(values) : "", secondaryReady ? entry.secondary.preview(values) : ""];
     messageOutputs.forEach(({ output, status, button }, index) => {
       output.value = messages[index];
       status.textContent = "";
@@ -394,12 +422,14 @@ function renderTool(entry) {
   }
 
   const resetCounter = counter ? bindCounter(form, update) : null;
+  const resetTrace = isNst ? bindTracePanel(document.querySelector("#fetal-trace")) : null;
   form.addEventListener("input", update);
   form.addEventListener("change", update);
   form.addEventListener("submit", event => event.preventDefault());
   document.querySelector("#reset-tool").addEventListener("click", () => {
     restoreDefaults(form, entry);
     resetCounter?.();
+    resetTrace?.();
     if (formStatus) formStatus.textContent = "";
     update();
   });
