@@ -1,50 +1,184 @@
 import { templates, calculators, pregnancyDates, ivRates } from "./tools.mjs";
 
+const monitoringIds = ["ctg", "postpartum_monitoring"];
 const groups = [
-  { title: "Ward templates", tools: templates },
-  { title: "Calculators", tools: calculators }
+  { id: "handoffs", title: "Handoff templates", icon: "folder", tools: templates.filter(entry => !monitoringIds.includes(entry.id)) },
+  { id: "monitoring", title: "Monitoring", icon: "clock", tools: templates.filter(entry => monitoringIds.includes(entry.id)) },
+  { id: "calculators", title: "Calculators", icon: "grid", tools: calculators }
 ];
-const toolId = new URLSearchParams(location.search).get("tool");
-const tool = [...templates, ...calculators].find(entry => entry.id === toolId);
+const library = [...templates, ...calculators];
+const params = new URLSearchParams(location.search);
+const tool = library.find(entry => entry.id === params.get("tool"));
+const activeGroup = groups.find(group => group.tools.includes(tool));
 const main = document.querySelector("#main");
 const sidebar = document.querySelector("#sidebar-navigation");
 const navToggle = document.querySelector(".nav-toggle");
-const breadcrumb = document.querySelector("#breadcrumb");
+const searchInput = document.querySelector("#site-search");
+const searchForm = searchInput.form;
+
+const searchAliases = {
+  transfer: "movement bed room",
+  nicu: "baby watch newborn neonatal",
+  ctg: "cardiotocography nonstress fetal heart rate",
+  postpartum_monitoring: "vital signs vitals post partum",
+  textpass: "text pass endorsement",
+  preread: "pre read x-ray radiology",
+  ob_wheels: "lmp aog edd gestational age due date ultrasound",
+  flow_rate: "fluids drip drops minute infusion"
+};
 
 function toolLink(entry) {
   return `./?tool=${entry.id}`;
 }
 
-function navLink(label, icon, href, active) {
-  return `<a class="nav-link" href="${href}" ${active ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`;
+function icon(name) {
+  return `<span class="icon icon-${name}" aria-hidden="true"></span>`;
 }
 
-sidebar.innerHTML = navLink("Overview", "▦", "./", !tool) + groups.map(group =>
-  `<div class="nav-label">${group.title}</div>` +
-  group.tools.map(entry => navLink(entry.title, entry.icon, toolLink(entry), entry === tool)).join("")
+function navLink(id, label, symbol, href) {
+  return `<a class="nav-link" href="${href}" data-section="${id}">${icon(symbol)}${label}</a>`;
+}
+
+sidebar.innerHTML = navLink("overview", "Overview", "home", "./") + groups.map(group =>
+  navLink(group.id, group.title, group.icon, `./#${group.id}`)
 ).join("");
-navToggle.addEventListener("click", () => {
-  const open = navToggle.getAttribute("aria-expanded") === "true";
-  navToggle.setAttribute("aria-expanded", String(!open));
+
+function updateNavigation() {
+  const fragment = location.hash.slice(1);
+  const current = activeGroup?.id || (groups.some(group => group.id === fragment) ? fragment : "overview");
+  for (const link of sidebar.querySelectorAll(".nav-link")) {
+    const active = link.dataset.section === current;
+    link.classList.toggle("is-current", active);
+    if (active && !tool) link.setAttribute("aria-current", current === "overview" ? "page" : "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function setMenuOpen(open) {
+  navToggle.setAttribute("aria-expanded", String(open));
+  sidebar.closest(".sidebar").classList.toggle("is-open", open);
+}
+
+navToggle.addEventListener("click", () => setMenuOpen(navToggle.getAttribute("aria-expanded") !== "true"));
+sidebar.addEventListener("click", event => {
+  if (event.target.closest("a")) setMenuOpen(false);
 });
-breadcrumb.innerHTML = tool
-  ? `<a href="./">Overview</a><span aria-hidden="true">/</span><strong>${tool.title}</strong>`
-  : "<strong>Overview</strong>";
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+    setMenuOpen(false);
+    navToggle.focus();
+  }
+});
+window.addEventListener("hashchange", updateNavigation);
+updateNavigation();
+
+searchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const query = searchInput.value.trim();
+  if (!query) return;
+  if (tool) location.assign(`./#search=${encodeURIComponent(query)}`);
+  else document.querySelector("#search-results-title").focus();
+});
+
+function sticker(entry) {
+  return `<span class="sticker sticker-${entry.id}" aria-hidden="true"></span>`;
+}
+
+function toolCard(entry, compact = false) {
+  return `<a class="tool-card${compact ? " compact-card" : ""}" href="${toolLink(entry)}">
+    <span class="card-art card-art-${entry.id}">${sticker(entry)}</span>
+    <div class="card-content"><h3>${entry.title}</h3><p>${entry.summary}</p></div>
+  </a>`;
+}
+
+function sectionHeading(id, title, symbol) {
+  return `<div class="section-head">${icon(symbol)}<h2 id="${id}">${title}</h2></div>`;
+}
+
+function searchWords(value) {
+  return value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+}
 
 function renderHome() {
-  main.innerHTML = `<header class="hero">
-    <div class="hero-art" aria-hidden="true"><span></span></div>
-    <p class="eyebrow">OB-GYN rotation workspace</p>
-    <h1>Ward workflow tools</h1>
-    <p>Prepare ward handoffs and run common calculations from one place.</p>
-  </header>` + groups.map((group, index) => `<section class="tool-section" aria-labelledby="section-${index}">
-    <div class="section-head"><h2 id="section-${index}">${group.title}</h2><span>${group.tools.length} tools</span></div>
-    <div class="tool-grid ${index ? "calculators" : ""}">
-      ${group.tools.map(entry => `<a class="tool-card" href="${toolLink(entry)}">
-        <span class="card-icon" aria-hidden="true">${entry.icon}</span><h3>${entry.title}</h3><p>${entry.summary}</p>
-      </a>`).join("")}
+  const [handoffs, monitoring] = groups;
+  const quickLinks = [
+    ["Handoffs", "#handoffs", handoffs.tools[0]],
+    ["Monitoring", "#monitoring", monitoring.tools[0]],
+    ["OB Wheels", toolLink(calculators[0]), calculators[0]],
+    ["IV flow rate", toolLink(calculators[1]), calculators[1]]
+  ];
+  main.innerHTML = `<div id="overview-content">
+    <header class="intro">
+      <div class="intro-art"><img src="./assets/ward-clipboard.webp" alt="" width="300" height="300" fetchpriority="high"></div>
+      <div class="intro-copy">
+        <p class="eyebrow">OB-GYN rotation</p>
+        <h1>Ward workflow tools</h1>
+        <p class="intro-description">Prepare a handoff, organize monitoring, or run a ward calculation.</p>
+      </div>
+      <a class="button outline-button" href="#library">Browse tools</a>
+    </header>
+    <section class="tool-section quick-access" aria-labelledby="quick-access-title">
+      ${sectionHeading("quick-access-title", "Quick access", "sparkle")}
+      <div class="quick-grid">
+        ${quickLinks.map(([label, href, entry]) => `<a class="quick-link" href="${href}">${sticker(entry)}<span>${label}</span></a>`).join("")}
+      </div>
+    </section>
+    <div id="library">
+      ${groups.map(group => `<section class="tool-section" id="${group.id}" aria-labelledby="${group.id}-title">
+        ${sectionHeading(group.id + "-title", group.title, group.icon)}
+        <div class="tool-grid${group.id === "handoffs" ? "" : " compact-grid"}">
+          ${group.tools.map(entry => toolCard(entry, group.id !== "handoffs")).join("")}
+        </div>
+      </section>`).join("")}
     </div>
-  </section>`).join("");
+  </div>
+  <section class="search-results" id="search-results" aria-labelledby="search-results-title" hidden>
+    <h1 id="search-results-title" tabindex="-1">Search results</h1>
+    <p id="search-summary" role="status"></p>
+    <div class="tool-grid" id="search-cards"></div>
+  </section>`;
+
+  const overview = document.querySelector("#overview-content");
+  const results = document.querySelector("#search-results");
+  const summary = document.querySelector("#search-summary");
+  const resultCards = document.querySelector("#search-cards");
+  const searchable = library.map(entry => ({
+    entry,
+    words: searchWords(`${entry.id} ${entry.title} ${entry.summary} ${searchAliases[entry.id]}`)
+  }));
+
+  function updateSearch() {
+    const query = searchInput.value.trim();
+    overview.hidden = Boolean(query);
+    results.hidden = !query;
+    if (!query) return;
+
+    const words = searchWords(query);
+    const matches = words.length
+      ? searchable.filter(item => words.every(word => item.words.some(candidate => candidate.startsWith(word))))
+      : [];
+    summary.textContent = matches.length
+      ? `${matches.length} ${matches.length === 1 ? "tool" : "tools"} found for “${query}”.`
+      : `No tools found for “${query}”. Try a tool name or a term like “handoff” or “IV”.`;
+    resultCards.innerHTML = matches.map(({ entry }) => toolCard(entry)).join("");
+  }
+
+  function restoreSearch() {
+    searchInput.value = new URLSearchParams(location.hash.slice(1)).get("search") || "";
+    updateSearch();
+  }
+
+  searchInput.addEventListener("input", updateSearch);
+  window.addEventListener("hashchange", event => {
+    if ([location.hash, new URL(event.oldURL).hash].some(hash => hash.startsWith("#search="))) restoreSearch();
+  });
+  document.addEventListener("click", event => {
+    if (event.target.closest(".brand, .header-library, .nav-link") && searchInput.value) {
+      searchInput.value = "";
+      updateSearch();
+    }
+  });
+  restoreSearch();
 }
 
 function inputMarkup(field) {
@@ -185,8 +319,14 @@ function renderTool(entry) {
       (entry.secondary ? messagePreview(entry.secondary.title, "secondary-output", true) : "") +
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
 
-  main.innerHTML = `<header class="tool-header">
-    <div><p class="eyebrow">${entry.calculator ? "Calculator" : "Ward template"}</p><h1>${entry.title}</h1><p>${entry.summary}</p></div>
+  main.innerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="./">Overview</a><span aria-hidden="true">/</span><a href="./#${activeGroup.id}">${activeGroup.title}</a>
+  </nav>
+  <header class="tool-header">
+    <div class="tool-intro">
+      <span class="tool-emblem card-art-${entry.id}">${sticker(entry)}</span>
+      <div><h1>${entry.title}</h1><p>${entry.summary}</p></div>
+    </div>
     <button type="button" class="button" id="reset-tool">Reset</button>
   </header>
   <div class="tool-layout">
