@@ -1,0 +1,18 @@
+# OB Ward Templates
+
+A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
+
+Open the [GitHub Pages site](https://didinium129.github.io/OBGYN-TP/) or serve the repository over HTTP for local development:
+
+```sh
+python3 -m http.server 8000
+```
+
+The site runs with no build step or dependencies. Each tool has a shareable link from the overview. Form entries are held in the current page and are not sent to a server or stored by the application. Copy outputs only to your institution’s approved systems.
+
+- `index.html` holds the app shell.
+- `styles.css` contains the responsive layouts and component styling.
+- `app.mjs` renders navigation, forms, previews, and interactions.
+- `tools.mjs` defines the tool fields, message templates, and calculation logic.
+
+Calculations and message templates support supervised workflow. Confirm charted dating, prescribed infusion rates, and tubing factors using your local clinical process.

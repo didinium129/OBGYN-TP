@@ -1,0 +1,262 @@
+const text = (id, label, options = {}) => ({ id, label, ...options });
+const area = (id, label) => text(id, label, { type: "textarea", wide: true });
+const select = (id, label, choices, options = {}) => text(id, label, { type: "select", choices, ...options });
+const number = (id, label, options = {}) => text(id, label, { type: "number", min: 0, ...options });
+const section = (title, ...fields) => ({ title, fields });
+const patient = () => text("patient", "Patient name or approved identifier", { wide: true, autocomplete: "off" });
+const age = () => number("age", "Age", { max: 130 });
+const sex = () => select("sex", "Sex", ["Female", "Male", "Intersex", "Unknown"]);
+const assessment = () => area("assessment", "Assessment");
+const plan = () => area("plan", "Plan");
+const dob = (id, label, options = {}) => text(id, label, { type: "date", ...options });
+
+function line(label, value) {
+  return value ? `${label}: ${value}` : "";
+}
+
+function block(title, ...lines) {
+  const nonempty = lines.filter(Boolean);
+  return nonempty.length ? [title, ...nonempty].join("\n") : "";
+}
+
+function message(...blocks) {
+  return blocks.filter(Boolean).join("\n\n");
+}
+
+function patientDetails(values) {
+  return block("Patient details", line("Patient", values.patient), line("Age", values.age), line("Sex", values.sex),
+    line("Civil status", values.civil), line("Address", values.address), line("Location", values.location));
+}
+
+function clinicalPlan(values) {
+  return block("Assessment and plan", line("Assessment", values.assessment), line("Plan", values.plan));
+}
+
+const transfer = {
+  id: "transfer", title: "Transfer Update", icon: "⇄",
+  summary: "Send a concise update on patient movement between units.",
+  sections: [
+    section("Patient and status", patient(),
+      select("status", "Transfer status", ["Preparing for transfer", "En route", "Arrived"], { wide: true })),
+    section("Transfer route", text("from", "Sending unit", { placeholder: "e.g. Labor room" }), text("fromRoom", "Sending room or bed"),
+      text("to", "Receiving unit", { placeholder: "e.g. OB ward" }), text("toRoom", "Receiving room or bed"), area("note", "Additional instructions"))
+  ],
+  preview: values => message("Transfer update",
+    [line("Patient", values.patient), line("Status", values.status), line("From", [values.from, values.fromRoom].filter(Boolean).join(" · ")),
+      line("To", [values.to, values.toRoom].filter(Boolean).join(" · ")), line("Notes", values.note)].filter(Boolean).join("\n"))
+};
+
+function internalExam(values) {
+  return block("Internal examination / baby watch", line("Examination time", values.examTime),
+    line("Dilation (cm)", values.dilation), line("Effacement (%)", values.effacement), line("Station", values.station),
+    line("Presentation", values.presentation), line("Membranes", values.membranes), line("Fetal heart rate (bpm)", values.fhr));
+}
+
+const nicu = {
+  id: "nicu", title: "NICU Endorsement", icon: "♡",
+  summary: "Prepare a maternal–neonatal handoff and a separate baby watch update.",
+  sections: [
+    section("Maternal details", patient(), age(), text("civil", "Civil status"), text("location", "Ward / room"),
+      text("consultant", "Consultant"), text("accommodation", "Accommodation"), text("address", "Address")),
+    section("Pregnancy and clinical findings", area("concern", "Chief complaint"), text("obScore", "OB score", { placeholder: "e.g. G2P1" }),
+      text("aog", "Age of gestation", { placeholder: "e.g. 38 weeks 2 days" }), text("basis", "Dating basis"),
+      text("labor", "Labor status"), area("history", "Obstetric history and maternal risk factors"),
+      number("fundal", "Fundal height (cm)"), number("weight", "Estimated fetal weight (g)"), area("diagnoses", "Additional diagnoses")),
+    section("Maternal screening", select("abo", "ABO blood group", ["A", "B", "AB", "O", "Unknown"]),
+      select("rh", "Rh type", ["Positive", "Negative", "Unknown"]), text("hbsag", "HBsAg"), text("rpr", "RPR"), area("labs", "Other labs")),
+    section("Internal examination / baby watch", text("examTime", "Examination time", { type: "time" }),
+      number("dilation", "Dilation (cm)", { max: 10, step: ".1" }), number("effacement", "Effacement (%)", { max: 100 }),
+      text("station", "Station"), text("presentation", "Presentation"),
+      select("membranes", "Bag of waters", ["Intact", "Ruptured", "Unknown"]), number("fhr", "Fetal heart rate (bpm)")),
+    section("Assessment and plan", assessment(), plan())
+  ],
+  preview: values => message("OB–NICU endorsement", patientDetails(values),
+    block("Care team", line("Consultant", values.consultant), line("Accommodation", values.accommodation)),
+    block("Pregnancy and clinical findings", line("Chief complaint", values.concern),
+      line("Pregnancy summary", [values.obScore, values.aog, values.basis, values.presentation, values.labor].filter(Boolean).join(" · ")),
+      line("History and risk factors", values.history), line("Additional diagnoses", values.diagnoses),
+      line("Fundal height (cm)", values.fundal), line("Estimated fetal weight (g)", values.weight)),
+    block("Screening", line("ABO", values.abo), line("Rh", values.rh), line("HBsAg", values.hbsag), line("RPR", values.rpr), line("Other labs", values.labs)),
+    internalExam(values), clinicalPlan(values)),
+  secondary: {
+    title: "Baby watch update",
+    preview: values => message("Baby watch update", line("Patient", values.patient), internalExam(values))
+  }
+};
+
+const ctg = {
+  id: "ctg", title: "CTG / NST Tracking", icon: "∿",
+  summary: "Summarize fetal tracing observations, supportive care and your plan.",
+  sections: [
+    section("Patient and tracing", patient(), text("location", "Ward / room"), text("tracingTime", "Tracing time", { type: "time" }),
+      number("baseline", "Baseline FHR (bpm)"), select("variability", "Variability", ["Absent", "Minimal", "Moderate", "Marked", "Indeterminate"]),
+      text("accelerations", "Accelerations"), text("decelerations", "Decelerations"), area("contractions", "Contraction pattern")),
+    section("Supportive care", text("fluids", "IV fluids / mainline"), text("sidedrip", "Sidedrip"), text("oxygen", "Oxygen support"),
+      text("bp", "BP (mmHg)"), number("pulse", "Pulse (bpm)"), number("rr", "Respiratory rate (/min)"),
+      number("temp", "Temperature (°C)", { step: ".1" }), number("spo2", "SpO₂ (%)", { max: 100 })),
+    section("Assessment and plan", assessment(), plan())
+  ],
+  preview: values => message("CTG / NST relay", patientDetails(values),
+    block("Tracing", line("Time", values.tracingTime), line("Baseline FHR (bpm)", values.baseline), line("Variability", values.variability),
+      line("Accelerations", values.accelerations), line("Decelerations", values.decelerations), line("Contractions", values.contractions)),
+    block("Supportive care and vitals", line("IV fluids", values.fluids), line("Sidedrip", values.sidedrip), line("Oxygen support", values.oxygen),
+      line("BP (mmHg)", values.bp), line("Pulse (bpm)", values.pulse), line("Respiratory rate (/min)", values.rr),
+      line("Temperature (°C)", values.temp), line("SpO₂ (%)", values.spo2)), clinicalPlan(values))
+};
+
+function clockAt(minutes) {
+  const dayMinute = minutes % 1440;
+  const hour = Math.floor(dayMinute / 60);
+  const timestamp = `${hour % 12 || 12}:${String(dayMinute % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+  return minutes >= 1440 ? timestamp + " (next day)" : timestamp;
+}
+
+const postpartum = {
+  id: "postpartum_monitoring", title: "Postpartum Monitoring", icon: "◷",
+  summary: "Create a two-hour vital signs sheet in 15-minute intervals.",
+  sections: [section("Monitoring details", patient(), text("start", "Start time", { type: "time", initial: "now" }),
+    text("location", "Ward / room"), area("note", "Monitoring notes"))],
+  ready: values => Boolean(values.start),
+  preview: values => {
+    const [hours, minutes] = values.start.split(":").map(Number);
+    const firstMinute = hours * 60 + minutes;
+    const entries = Array.from({ length: 9 }, (_, index) => {
+      return `${clockAt(firstMinute + index * 15)}\nBP: \nPulse: \nRespiratory rate: \nTemperature: \nSpO₂: `;
+    });
+    return message("Postpartum monitoring", patientDetails(values), line("Notes", values.note), ...entries);
+  }
+};
+
+const textpass = {
+  id: "textpass", title: "TEXTPASS", icon: "▤",
+  summary: "Format a structured patient endorsement for the receiving team.",
+  sections: [
+    section("Opening and patient details", text("opening", "Opening line", { wide: true, placeholder: "e.g. Endorsing the following patient" }),
+      patient(), age(), sex(), text("civil", "Civil status"), text("location", "Ward / room"), text("address", "Address", { wide: true })),
+    section("Presentation", area("concern", "Chief complaint"), area("hpi", "History of present illness"),
+      text("nature", "Nature of injury"), text("place", "Place of injury"), dob("date", "Date of injury"),
+      text("time", "Time of injury", { type: "time" })),
+    section("Relevant history", area("medical", "Past medical history"), area("family", "Family history"),
+      area("social", "Personal and social history"), area("ob", "Obstetric history")),
+    section("Exam, assessment and plan", area("exam", "Physical exam"), assessment(), plan())
+  ],
+  preview: values => message(values.opening || "Patient endorsement", patientDetails(values),
+    block("Presentation", line("Chief complaint", values.concern), line("History of present illness", values.hpi),
+      line("Nature of injury", values.nature), line("Place of injury", values.place), line("Date of injury", values.date), line("Time of injury", values.time)),
+    block("Relevant history", line("Medical", values.medical), line("Family", values.family), line("Personal and social", values.social), line("Obstetric", values.ob)),
+    line("Physical exam", values.exam), clinicalPlan(values))
+};
+
+const preread = {
+  id: "preread", title: "Radiology Pre-read", icon: "⊞",
+  summary: "Draft an imaging pre-read request with the relevant clinical context.",
+  sections: [
+    section("Requesting team", text("name", "Your name"), text("role", "Designation"), text("department", "Department", { wide: true })),
+    section("Imaging and patient details", text("study", "Modality and body part", { wide: true, placeholder: "e.g. Chest radiograph" }),
+      dob("studyDate", "Date taken"), text("location", "Ward / floor"), patient(), age(), sex()),
+    section("Clinical context", area("concern", "Chief complaint"), area("diagnosis", "Working diagnosis"),
+      area("question", "Clinical question"), area("history", "Pertinent history"), area("exam", "Pertinent physical exam"))
+  ],
+  preview: values => message("Radiology pre-read request",
+    block("Requesting team", line("Name", values.name), line("Designation", values.role), line("Department", values.department)),
+    block("Imaging", line("Study", values.study), line("Date taken", values.studyDate)),
+    patientDetails(values), block("Clinical context", line("Chief complaint", values.concern), line("Working diagnosis", values.diagnosis),
+      line("Clinical question", values.question), line("Pertinent history", values.history), line("Pertinent physical exam", values.exam)))
+};
+
+const wheel = {
+  id: "ob_wheels", title: "OB Wheels", icon: "◉",
+  summary: "Estimate gestational age and due dates from LMP or ultrasound.",
+  calculator: true,
+  sections: [
+    section("Dating dates", dob("asOf", "Calculate as of", { initial: "today" }), dob("lmp", "First day of last menstrual period")),
+    section("Ultrasound dating", dob("scan", "Ultrasound date", { wide: true }),
+      number("weeks", "Gestational weeks at ultrasound", { max: 45 }), number("days", "Additional days (0–6)", { max: 6 }))
+  ]
+};
+
+const flow = {
+  id: "flow_rate", title: "IV Flow Rate Calculator", icon: "≈",
+  summary: "Convert an existing IV order into pump and gravity drip rates.",
+  calculator: true,
+  sections: [
+    section("Ordered rate", number("rate", "Ordered rate", { min: .0001, step: "any" }),
+      select("unit", "Order units", [
+        ["mlhr", "mL/hr"], ["mlday", "mL/day"], ["hoursPerLiter", "Hours per 1 L"],
+        ["macroGtt", "Macroset drops/min"], ["microGtt", "Microset drops/min"],
+        ["macroSec", "Macroset seconds/drop"], ["microSec", "Microset seconds/drop"]
+      ], { initial: "mlhr" }), number("bag", "Bag volume (mL)", { min: 1, initial: "1000" })),
+    section("Tubing drop factors", number("macro", "Macroset (drops/mL)", { min: 1, initial: "15" }),
+      number("micro", "Microset (drops/mL)", { min: 1, initial: "60" }))
+  ]
+};
+
+export const templates = [transfer, nicu, ctg, postpartum, textpass, preread];
+export const calculators = [wheel, flow];
+
+const dayMs = 86400000;
+const dateFormat = new Intl.DateTimeFormat("en-PH", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const decimalFormat = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 });
+const metric = (value, unit) => `${decimalFormat.format(value)} ${unit}`;
+const epochDay = value => value ? Date.parse(value + "T00:00:00Z") / dayMs : NaN;
+const dateLabel = day => dateFormat.format(day * dayMs);
+const gestation = days => `${Math.floor(days / 7)} weeks ${days % 7} days`;
+
+export function pregnancyDates(values) {
+  const lmp = epochDay(values.lmp);
+  const scan = epochDay(values.scan);
+  const asOf = epochDay(values.asOf);
+  const scanAge = values.weeks === "" || values.weeks == null ? NaN : Number(values.weeks) * 7 + Number(values.days || 0);
+  const entries = [];
+  if (!Number.isFinite(asOf)) return { entries, note: "Enter the date for calculating gestational age." };
+
+  if (Number.isFinite(lmp) && asOf >= lmp) {
+    entries.push(["Gestational age by LMP", gestation(asOf - lmp)], ["Estimated due date by LMP", dateLabel(lmp + 280)]);
+  }
+
+  if (Number.isFinite(scan) && Number.isInteger(scanAge) && asOf >= scan - scanAge) {
+    entries.push(["Gestational age by ultrasound", gestation(scanAge + asOf - scan)],
+      ["Estimated due date by ultrasound", dateLabel(scan + 280 - scanAge)]);
+    if (Number.isFinite(lmp) && scan >= lmp) {
+      entries.push(["Difference at ultrasound", metric(Math.abs(scan - lmp - scanAge), "days")]);
+    }
+  }
+
+  if (Number.isFinite(lmp) && asOf < lmp) return { entries, note: "The calculation date precedes the LMP." };
+  if (Number.isFinite(scan) && Number.isFinite(scanAge) && asOf < scan - scanAge) {
+    return { entries, note: "The calculation date precedes the start of pregnancy estimated from the ultrasound." };
+  }
+  if (Number.isFinite(lmp) && Number.isFinite(scan) && scan < lmp) {
+    return { entries, note: "The ultrasound precedes the LMP. Check both dates before comparing estimates." };
+  }
+  return { entries, note: entries.length ? "Confirm the charted due date with the supervising clinician." : "Enter an LMP or an ultrasound date and gestational weeks." };
+}
+
+export function ivRates(values) {
+  const rate = Number(values.rate);
+  const macro = Number(values.macro);
+  const micro = Number(values.micro);
+  const bag = Number(values.bag);
+  const entries = [];
+  if (!rate || !Number.isFinite(rate)) return { entries, note: "Enter the rate in the existing IV order." };
+  if (!(macro > 0 && micro > 0)) return { entries, note: "Enter the drop factors labeled on both infusion sets." };
+
+  const hourly = {
+    mlhr: rate, mlday: rate / 24, hoursPerLiter: 1000 / rate,
+    macroGtt: rate * 60 / macro, microGtt: rate * 60 / micro,
+    macroSec: 3600 / (rate * macro), microSec: 3600 / (rate * micro)
+  }[values.unit];
+
+  if (!Number.isFinite(hourly) || hourly <= 0) return { entries, note: "The calculated rate is outside the supported range." };
+  const macroDrops = hourly * macro / 60;
+  const microDrops = hourly * micro / 60;
+  entries.push(["Pump rate", metric(hourly, "mL/hr")], ["Volume per day", metric(hourly * 24, "mL/day")],
+    ["Macroset", `${metric(macroDrops, "drops/min")} · ${metric(60 / macroDrops, "sec/drop")}`],
+    ["Microset", `${metric(microDrops, "drops/min")} · ${metric(60 / microDrops, "sec/drop")}`]);
+
+  if (bag > 0) {
+    const totalMinutes = Math.round(bag * 60 / hourly);
+    entries.push(["Estimated bag duration", `${Math.floor(totalMinutes / 60)} hr ${totalMinutes % 60} min`]);
+  }
+  return { entries, note: "Verify the prescribed rate and the drop factor printed on the tubing before use." };
+}
