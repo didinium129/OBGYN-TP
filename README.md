@@ -2,7 +2,7 @@
 
 A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
 
-Open the [GitHub Pages site](https://didinium129.github.io/OBGYN-TP/) or serve the repository over HTTP for local development:
+Open the [private hosted site](https://obgyn-ward-templates.sana129129.chatgpt.site/) if you have access, or serve the repository over HTTP for local development:
 
 ```sh
 python3 -m http.server 8000
