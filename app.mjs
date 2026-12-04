@@ -129,24 +129,23 @@ function searchWords(value) {
 function renderHome() {
   const [, monitoring] = groups;
   const quickLinks = [
-    ["ER case summary", toolLink(erCaseSummary), erCaseSummary],
-    ["Monitoring", "#monitoring", monitoring.tools[0]],
-    ["OB Wheels", toolLink(calculators[0]), calculators[0]],
-    ["IV flow rate", toolLink(calculators[1]), calculators[1]]
+    { label: "ER case summary", detail: "One TEXTPASS for several cases", href: toolLink(erCaseSummary), entry: erCaseSummary, tone: "violet" },
+    { label: "Monitoring", detail: "NST, CTG, and postpartum tools", href: "#monitoring", entry: monitoring.tools[0], tone: "magenta" },
+    { label: "OB Wheels", detail: "Gestational age and due date", href: toolLink(calculators[0]), entry: calculators[0], tone: "teal" },
+    { label: "IV flow rate", detail: "mL/hr and drops/min", href: toolLink(calculators[1]), entry: calculators[1], tone: "blue" }
   ];
   main.innerHTML = `<div id="overview-content">
     <header class="intro">
-      <div class="intro-copy">
-        <p class="eyebrow">OB-GYN rotation</p>
-        <h1>Ward workflow tools</h1>
-        <p class="intro-description">Handoffs, monitoring, and ward calculations.</p>
-      </div>
-      <a class="button outline-button" href="#library">Browse tools</a>
+      <h1>Ward workflow tools</h1>
+      <p class="intro-description">Handoffs, monitoring, and ward calculations.</p>
     </header>
     <section class="tool-section quick-access" aria-labelledby="quick-access-title">
       ${sectionHeading("quick-access-title", "Quick access", "sparkle")}
       <div class="quick-grid">
-        ${quickLinks.map(([label, href, entry]) => `<a class="quick-link" href="${href}">${toolIcon(entry)}<span>${label}</span></a>`).join("")}
+        ${quickLinks.map(({ label, detail, href, entry, tone }) => `<a class="quick-link" data-tone="${tone}" href="${href}">
+          ${toolIcon(entry)}
+          <span class="quick-copy"><strong>${label}</strong><small>${detail}</small></span>
+        </a>`).join("")}
       </div>
     </section>
     <div id="library">

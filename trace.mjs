@@ -60,6 +60,10 @@ function lowerBound(samples, time) {
 }
 
 const plot = { left: 39, right: 14, fhrTop: 24, fhrEnd: 133, tocoTop: 164, tocoEnd: 252 };
+const plotColors = {
+  labels: "#dce0f6", grid: "#41486a", fhr: "#f5a9df", toco: "#65ded5",
+  mark: "#f2bf7733", markStart: "#f2bf77", cursor: "#f5f4fc"
+};
 
 function paintTrace(canvas, samples, start, end, cursor, marks, pendingStart, fhrBounds) {
   const width = canvas.clientWidth;
@@ -83,7 +87,7 @@ function paintTrace(canvas, samples, start, end, cursor, marks, pendingStart, fh
   const y = (value, min, max, top, bottom) => bottom - (value - min) / (max - min) * (bottom - top);
 
   function grid(title, min, max, first, last) {
-    ctx.fillStyle = "#493c35";
+    ctx.fillStyle = plotColors.labels;
     ctx.textAlign = "left";
     ctx.font = "600 12px system-ui";
     ctx.fillText(title, plot.left, first - 8);
@@ -93,9 +97,9 @@ function paintTrace(canvas, samples, start, end, cursor, marks, pendingStart, fh
       const value = min + (max - min) * i / 4;
       const row = y(value, min, max, first, last);
       ctx.fillText(String(Math.round(value)), plot.left - 6, row + 3);
-      ctx.fillStyle = "#dfd7cc";
+      ctx.fillStyle = plotColors.grid;
       ctx.fillRect(plot.left, row, span, 1);
-      ctx.fillStyle = "#493c35";
+      ctx.fillStyle = plotColors.labels;
     }
   }
 
@@ -106,10 +110,10 @@ function paintTrace(canvas, samples, start, end, cursor, marks, pendingStart, fh
   for (let i = 0; i <= 4; i++) {
     const time = start + (end - start) * i / 4;
     const column = x(time);
-    ctx.fillStyle = "#dfd7cc";
+    ctx.fillStyle = plotColors.grid;
     ctx.fillRect(column, plot.fhrTop, 1, plot.fhrEnd - plot.fhrTop);
     ctx.fillRect(column, plot.tocoTop, 1, plot.tocoEnd - plot.tocoTop);
-    ctx.fillStyle = "#493c35";
+    ctx.fillStyle = plotColors.labels;
     ctx.fillText(timeText(time), column, plot.tocoEnd + 19);
   }
 
@@ -117,7 +121,7 @@ function paintTrace(canvas, samples, start, end, cursor, marks, pendingStart, fh
   ctx.beginPath();
   ctx.rect(plot.left, plot.fhrTop, span, plot.tocoEnd - plot.fhrTop + 1);
   ctx.clip();
-  ctx.fillStyle = "#a7603821";
+  ctx.fillStyle = plotColors.mark;
   for (const mark of marks) {
     ctx.fillRect(x(mark.start), plot.fhrTop, x(mark.end) - x(mark.start), plot.tocoEnd - plot.fhrTop);
   }
@@ -146,13 +150,13 @@ function paintTrace(canvas, samples, start, end, cursor, marks, pendingStart, fh
     }
     ctx.stroke();
   }
-  draw("fhr", "#80513d", fhrBounds.min, fhrBounds.max, plot.fhrTop, plot.fhrEnd);
-  draw("toco", "#40695f", 0, 100, plot.tocoTop, plot.tocoEnd);
+  draw("fhr", plotColors.fhr, fhrBounds.min, fhrBounds.max, plot.fhrTop, plot.fhrEnd);
+  draw("toco", plotColors.toco, 0, 100, plot.tocoTop, plot.tocoEnd);
   if (pendingStart != null) {
-    ctx.fillStyle = "#a76038";
+    ctx.fillStyle = plotColors.markStart;
     ctx.fillRect(x(pendingStart), plot.fhrTop, 2, plot.tocoEnd - plot.fhrTop);
   }
-  ctx.fillStyle = "#3e332d";
+  ctx.fillStyle = plotColors.cursor;
   ctx.fillRect(x(cursor), plot.fhrTop, 1.5, plot.tocoEnd - plot.fhrTop);
   ctx.restore();
 }

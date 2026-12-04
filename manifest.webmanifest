@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#efebdd",
-  "theme_color": "#222e27",
+  "background_color": "#15182f",
+  "theme_color": "#15182f",
   "icons": [
     { "src": "./assets/ward-app-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "./assets/ward-app-512.png", "sizes": "512x512", "type": "image/png" }
