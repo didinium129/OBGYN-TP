@@ -1,4 +1,5 @@
 import { templates, calculators, pregnancyDates, ivRates } from "./tools.mjs";
+import { erAidsMarkup, bindErAids, syncErExam } from "./er-aids.mjs";
 import { nstTool, checkNst, syncNstFields, nstReferences } from "./nst.mjs";
 import { bindTracePanel, tracePanel } from "./trace.mjs";
 
@@ -24,7 +25,7 @@ const searchForm = searchInput.form;
 document.body.classList.toggle("viewing-tool", Boolean(tool));
 
 const searchAliases = {
-  er_endorsement: "emergency room labor room ie internal examination wheeling text pass handoff",
+  er_endorsement: "emergency room labor room ie internal examination wheeling text pass handoff aog edd gestational age ob score assessment",
   transfer: "movement bed room",
   nicu: "baby watch newborn neonatal",
   ctg: "cardiotocography nonstress fetal heart rate",
@@ -352,8 +353,12 @@ function renderTool(entry) {
     const guide = help
       ? `<dl class="input-guide" id="${helpId}" hidden>${help.map(([label, tip]) => `<div><dt>${label}</dt><dd>${tip}</dd></div>`).join("")}</dl>`
       : "";
+    const assessmentButton = isEr && fields.some(field => field.id === "assessment")
+      ? '<button type="button" class="quiet-button er-build-assessment" data-build-assessment>Build assessment</button>' : "";
+    const examStatus = isEr && fields.some(field => field.id === "dilation" || field.id === "ie_dilation")
+      ? `<p class="action-status er-exam-check" id="er-exam-${mode}" role="status"></p>` : "";
     return `<fieldset class="panel"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}>
-      ${legend}${guide}${note ? `<p class="field-note">${note}</p>` : ""}<div class="fields">${fields.map(inputMarkup).join("")}</div>
+      ${legend}${guide}${note ? `<p class="field-note">${note}</p>` : ""}${assessmentButton}<div class="fields">${fields.map(inputMarkup).join("")}</div>${examStatus}
     </fieldset>${index === 0 ? example : ""}`;
   }).join("");
   const counter = entry.id === "flow_rate" ? `<fieldset class="panel counter"><legend>Drip rate counter</legend>
@@ -373,7 +378,7 @@ function renderTool(entry) {
     : nstReview + (isNst ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
       (entry.secondary ? messagePreview(entry.secondary.title, "secondary-output", true) : "") +
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
-  const formContent = `<form id="tool-form" class="form-column" autocomplete="off">${panels}</form>${counter}`;
+  const formContent = `${isEr ? erAidsMarkup(inputMarkup) : ""}<form id="tool-form" class="form-column" autocomplete="off">${panels}</form>${counter}`;
 
   main.innerHTML = `<nav class="tool-nav" aria-label="Tool navigation">
     <a href="./">All tools</a>
@@ -420,6 +425,7 @@ function renderTool(entry) {
   }
 
   const form = document.querySelector("#tool-form");
+  const erAids = isEr ? bindErAids(document.querySelector("#er-aids"), form, getValues, () => localValue("today")) : null;
   for (const button of form.querySelectorAll(".input-help-toggle")) {
     const guide = document.getElementById(button.getAttribute("aria-controls"));
     button.addEventListener("click", () => {
@@ -450,6 +456,8 @@ function renderTool(entry) {
       exampleText.textContent = entry.preview(entry.examples[messageType]);
     }
     const values = getValues(form);
+    erAids?.update(values);
+    if (isEr) syncErExam(form, messageType);
     const invalid = form.querySelector("input:invalid, select:invalid");
     if (entry.calculator) {
       if (invalid) {
@@ -483,6 +491,7 @@ function renderTool(entry) {
   form.addEventListener("submit", event => event.preventDefault());
   document.querySelector("#reset-tool").addEventListener("click", () => {
     restoreDefaults(form, entry);
+    erAids?.reset();
     resetCounter?.();
     resetTrace?.();
     if (formStatus) formStatus.textContent = "";

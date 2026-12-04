@@ -548,12 +548,32 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
 .nst-page .output-panel { position: static; }
 .nst-page .field-note { margin: .55rem 0; color: var(--muted); font-size: .875rem; }
 .nst-page fieldset .field-note { margin: 0 0 .65rem; }
-.trace-panel summary, .nst-reference summary, .message-example summary {
+.trace-panel summary, .nst-reference summary, .message-example summary, .er-aid summary {
   min-height: 2.8rem;
   padding: .48rem 0;
   cursor: pointer;
   font-weight: 700;
 }
+.er-aids { padding-block: .2rem; }
+.er-aid + .er-aid { border-top: 1px solid var(--rule); }
+.er-aid summary { padding-block: .7rem; }
+.er-aid form { padding: .15rem 0 .85rem; }
+.er-aid-guidance { margin: 0 0 .7rem; }
+.er-aid-guidance a, .input-guide a { color: var(--primary); }
+.er-aid-result {
+  margin: .7rem 0 0;
+  padding: .65rem .75rem;
+  border: 1px solid var(--rule);
+  border-radius: .53rem;
+  background: #f6eee5;
+  font-size: .9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.er-build-assessment { min-height: 2.75rem; margin-bottom: .35rem; }
+.er-exam-check { margin: .65rem 0 0; }
+.er-exam-check:empty { margin: 0; }
 .message-example pre {
   margin: .4rem 0 0;
   padding: .7rem;

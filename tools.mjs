@@ -169,7 +169,7 @@ function examinationFields(prefix = "") {
 }
 
 const examinationHelp = [
-  ["Dilation and effacement", "Enter the measured dilation and effacement, for example 5 cm and 80%. Fully also works when recorded."],
+  ["Dilation and effacement", "Enter the measured dilation in cm (0–10) and effacement as a percentage (0–100). Fully also works when recorded."],
   ["Station and presentation", "Use the signed station, such as -1 or +2, and the documented presentation, such as Cephalic."],
   ["Bag of waters", "Use the recorded membrane status, such as Intact BOW or RBOW."]
 ];
@@ -249,7 +249,7 @@ const erEndorsement = {
     { ...section("Complaint and obstetric history", area("concern", "Chief complaint"),
       text("obScore", "OB score", { wide: true, placeholder: "e.g. G2P1 (1001)" }),
       area("history", "Obstetric history"), area("riskFactors", "Maternal risk factors")), mode: "endorsement", help: [
-      ["Chief complaint and OB score", "Enter the reason for coming in, such as labor pains, and copy the recorded OB score, such as G2P1 (1001)."],
+      ["Chief complaint and OB score", "Enter the reason for coming in, such as labor pains. Copy the recorded OB score or calculate it in the OB score panel above."],
       ["Obstetric history", "Use one line per pregnancy. Include the year, gestational age, outcome, and delivery details when known. Label the current pregnancy."],
       ["Maternal risk factors", "List the documented maternal risk factors, one per line if helpful."]
     ] },
@@ -260,7 +260,7 @@ const erEndorsement = {
     ] },
     { ...section("Examination", number("fundal", "Fundal height (cm)", { step: ".1" }), number("fhr", "Fetal heart rate (bpm)"),
       ...examinationFields()), mode: "endorsement", help: [
-      ["FH and FHB", "Enter just the numbers for fundal height and fetal heart rate. The message adds cm and bpm."],
+      ["FH and FHB", "Enter just the numbers for fundal height and fetal heart rate. The message adds cm and bpm. For tracing interpretation, open the <a href=\"./#tool=nst_interpreter\" target=\"_blank\" rel=\"noopener\">NST &amp; CTG Interpreter</a>."],
       ...examinationHelp
     ] },
     { ...section("Assessment and plan", assessment(), plan()), mode: "endorsement", help: [
@@ -361,6 +361,16 @@ const epochDay = value => value ? Date.parse(value + "T00:00:00Z") / dayMs : NaN
 const dateLabel = day => dateFormat.format(day * dayMs);
 const gestation = days => `${Math.floor(days / 7)} weeks ${days % 7} days`;
 
+export { epochDay, dateLabel };
+export const daysAtDueDate = 280;
+
+export function datingFromAnchor(asOf, anchor, ageAtAnchor) {
+  return {
+    age: ageAtAnchor + asOf - anchor,
+    due: anchor + daysAtDueDate - ageAtAnchor
+  };
+}
+
 export function pregnancyDates(values) {
   const lmp = epochDay(values.lmp);
   const scan = epochDay(values.scan);
@@ -370,12 +380,13 @@ export function pregnancyDates(values) {
   if (!Number.isFinite(asOf)) return { entries, note: "Enter the date for calculating gestational age." };
 
   if (Number.isFinite(lmp) && asOf >= lmp) {
-    entries.push(["Gestational age by LMP", gestation(asOf - lmp)], ["Estimated due date by LMP", dateLabel(lmp + 280)]);
+    const { age, due } = datingFromAnchor(asOf, lmp, 0);
+    entries.push(["Gestational age by LMP", gestation(age)], ["Estimated due date by LMP", dateLabel(due)]);
   }
 
   if (Number.isFinite(scan) && Number.isInteger(scanAge) && asOf >= scan - scanAge) {
-    entries.push(["Gestational age by ultrasound", gestation(scanAge + asOf - scan)],
-      ["Estimated due date by ultrasound", dateLabel(scan + 280 - scanAge)]);
+    const { age, due } = datingFromAnchor(asOf, scan, scanAge);
+    entries.push(["Gestational age by ultrasound", gestation(age)], ["Estimated due date by ultrasound", dateLabel(due)]);
     if (Number.isFinite(lmp) && scan >= lmp) {
       entries.push(["Difference at ultrasound", metric(Math.abs(scan - lmp - scanAge), "days")]);
     }
