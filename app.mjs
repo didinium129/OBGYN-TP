@@ -1,4 +1,4 @@
-import { templates, calculators, erCaseSummary, pregnancyDates, ivRates } from "./tools.mjs";
+import { templates, calculators, erCaseSummary } from "./tools.mjs";
 import { erAidsMarkup, bindErAids, syncErExam } from "./er-aids.mjs";
 import { nstTool, checkNst, syncNstFields, nstReferences } from "./nst.mjs";
 import { bindTracePanel, tracePanel } from "./trace.mjs";
@@ -36,7 +36,8 @@ const searchAliases = {
   textpass: "text pass endorsement",
   preread: "pre read x-ray radiology",
   ob_wheels: "lmp aog edd gestational age due date ultrasound",
-  flow_rate: "fluids drip drops minute infusion"
+  flow_rate: "fluids drip drops minute infusion",
+  bmi: "body mass index weight height foot feet ft inches in centimetres centimeters cm conversion"
 };
 const findTools = createToolSearch(library, searchAliases);
 
@@ -109,7 +110,7 @@ searchForm.addEventListener("submit", event => {
 const toolInitials = {
   er_endorsement: "ER", er_case_summary: "ER", transfer: "TR", nicu: "NICU", ctg: "CTG",
   nst_interpreter: "NST", postpartum_monitoring: "PP", textpass: "TP",
-  preread: "XR", ob_wheels: "OB", flow_rate: "IV"
+  preread: "XR", ob_wheels: "OB", flow_rate: "IV", bmi: "BMI"
 };
 
 function toolIcon(entry, variant = "") {
@@ -518,6 +519,12 @@ function renderTool(entry) {
 
   function update() {
     if (isNst) syncNstFields(form);
+    if (entry.id === "bmi") {
+      for (const field of form.querySelectorAll(".field[data-when]")) {
+        field.hidden = field.dataset.when !== form.elements.heightUnit.value;
+        field.querySelector("input").disabled = field.hidden;
+      }
+    }
     if (isEr && form.elements.messageType.value !== messageType) {
       messageType = form.elements.messageType.value;
       for (const fieldset of form.querySelectorAll("[data-mode]")) {
@@ -536,7 +543,7 @@ function renderTool(entry) {
         const label = invalid.labels[0].querySelector("span").textContent;
         renderResults({ entries: [], note: `${label}. ${invalid.validationMessage}` });
       } else {
-        renderResults(entry.id === "ob_wheels" ? pregnancyDates(values) : ivRates(values));
+        renderResults(entry.calculator(values));
       }
       return;
     }

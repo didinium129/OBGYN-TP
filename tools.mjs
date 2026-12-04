@@ -356,7 +356,7 @@ const preread = {
 const wheel = {
   id: "ob_wheels", title: "OB Wheels", icon: "◉",
   summary: "Estimate gestational age and due dates from LMP or ultrasound.",
-  calculator: true,
+  calculator: pregnancyDates,
   sections: [
     section("Dating dates", dob("asOf", "Calculate as of", { initial: "today" }), dob("lmp", "First day of last menstrual period")),
     section("Ultrasound dating", dob("scan", "Ultrasound date", { wide: true }),
@@ -367,7 +367,7 @@ const wheel = {
 const flow = {
   id: "flow_rate", title: "IV Flow Rate Calculator", icon: "≈",
   summary: "Convert an existing IV order into pump and gravity drip rates.",
-  calculator: true,
+  calculator: ivRates,
   sections: [
     section("Ordered rate", number("rate", "Ordered rate", { min: .0001, step: "any" }),
       select("unit", "Order units", [
@@ -380,8 +380,28 @@ const flow = {
   ]
 };
 
+const bmi = {
+  id: "bmi", title: "BMI & Height Converter",
+  summary: "Convert feet and inches to centimeters and calculate BMI from weight in kilograms.",
+  calculator: bodyMassIndex,
+  sections: [
+    {
+      ...section("Measurements",
+        select("heightUnit", "Height unit", [["ft", "Feet and inches"], ["cm", "Centimeters"]], { initial: "ft", wide: true }),
+        text("heightFtIn", "Height in feet and inches", { placeholder: "e.g. 5’5 or 5 ft 5 in", when: "ft", wide: true }),
+        number("heightCm", "Height (cm)", { placeholder: "e.g. 165.1", step: "any", when: "cm", wide: true }),
+        number("weight", "Weight (kg)", { placeholder: "Optional for height conversion", step: "any", wide: true })),
+      help: [
+        ["Feet and inches", "5’5 means 5 feet and 5 inches. Enter it as shown, or type 5 ft 5 in."],
+        ["Centimeters", "Choose Centimeters to enter a height already measured in cm, such as 165.1."],
+        ["BMI", "Enter weight in kilograms to calculate BMI. You can leave weight blank for height conversion."]
+      ]
+    }
+  ]
+};
+
 export const templates = [erEndorsement, erCaseSummary, transfer, nicu, ctg, postpartum, textpass, preread];
-export const calculators = [wheel, flow];
+export const calculators = [wheel, flow, bmi];
 
 const dayMs = 86400000;
 const dateFormat = new Intl.DateTimeFormat("en-PH", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
@@ -459,4 +479,33 @@ export function ivRates(values) {
     entries.push(["Estimated bag duration", `${Math.floor(totalMinutes / 60)} hr ${totalMinutes % 60} min`]);
   }
   return { entries, note: "Verify the prescribed rate and the drop factor printed on the tubing before use." };
+}
+
+function imperialHeightCm(value = "") {
+  const match = /^(\d+)\s*(?:['’‘′]|ft\.?|feet|foot)\s*(?:(\d+(?:\.\d+)?)\s*(?:["”″]|in\.?|inches|inch)?)?$/i.exec(value.trim());
+  if (!match) return NaN;
+  const [, feet, inchText = "0"] = match;
+  const inches = Number(inchText);
+  return inches < 12 ? (12 * Number(feet) + inches) * 2.54 : NaN;
+}
+
+export function bodyMassIndex(values) {
+  const inCm = values.heightUnit === "cm";
+  const height = inCm ? Number(values.heightCm) : imperialHeightCm(values.heightFtIn);
+  const entries = [];
+
+  if (!Number.isFinite(height) || height <= 0) {
+    return {
+      entries,
+      note: inCm ? "Enter a height greater than 0 cm." : "Enter a height like 5’5 or 5 ft 5 in. Enter inches from 0 to less than 12."
+    };
+  }
+
+  entries.push(["Height", metric(height, "cm")]);
+  if (values.weight == null || values.weight === "") return { entries, note: "Enter weight in kilograms to calculate BMI." };
+
+  const bmi = Number(values.weight) / (height / 100) ** 2;
+  if (!Number.isFinite(bmi) || bmi <= 0) return { entries, note: "Check the height and weight. Both must be greater than zero." };
+  entries.push(["BMI", metric(bmi, "kg/m²")]);
+  return { entries, note: "" };
 }
