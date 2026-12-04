@@ -45,7 +45,7 @@ function navLink(id, label, symbol, href) {
 
 sidebar.innerHTML = navLink("overview", "Overview", "home", "./") + groups.map(group =>
   navLink(group.id, group.title, group.icon, `./#${group.id}`)
-).join("");
+).join("") + `<button type="button" class="nav-link offline-nav" data-offline-open>${icon("phone")}Offline access</button>`;
 
 function updateNavigation() {
   const fragment = location.hash.slice(1);
@@ -344,10 +344,14 @@ function renderTool(entry) {
     : nstReview + (isNst ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
       (entry.secondary ? messagePreview(entry.secondary.title, "secondary-output", true) : "") +
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
+  const formContent = `<form id="tool-form" class="form-column" autocomplete="off">${panels}</form>${counter}`;
 
   main.innerHTML = `<nav class="tool-nav" aria-label="Tool navigation">
     <a href="./">All tools</a>
-    <button type="button" class="quiet-button" id="reset-tool">Reset</button>
+    <div class="tool-actions">
+      <button type="button" class="quiet-button" data-offline-open>Offline access</button>
+      <button type="button" class="quiet-button" id="reset-tool">Reset</button>
+    </div>
   </nav>
   <header class="tool-header">
     <div class="tool-intro">
@@ -356,29 +360,33 @@ function renderTool(entry) {
     </div>
   </header>
   <div class="phone-controls" role="group" aria-label="Tool view">
-    <button type="button" data-tool-view="form" aria-controls="tool-fields" aria-pressed="true">Form</button>
+    ${isNst ? `<button type="button" data-tool-view="strip" aria-controls="tool-strip" aria-pressed="true">Strip</button>
+      <button type="button" data-tool-view="form" aria-controls="tool-findings" aria-pressed="false">Findings</button>`
+      : '<button type="button" data-tool-view="form" aria-controls="tool-fields" aria-pressed="true">Form</button>'}
     <button type="button" data-tool-view="output" aria-controls="tool-output" aria-pressed="false">${entry.calculator ? "Results" : isNst ? "Review" : "Preview"}</button>
   </div>
-  <div class="tool-layout" data-view="form">
+  <div class="tool-layout" data-view="${isNst ? "strip" : "form"}">
     <div class="form-column" id="tool-fields" role="region" aria-label="Tool form" tabindex="-1">
-      ${isNst ? tracePanel + nstReferences : ""}
-      <form id="tool-form" class="form-column" autocomplete="off">${panels}</form>${counter}
+      ${isNst ? `<div id="tool-strip" tabindex="-1" role="region" aria-label="Tracing">${tracePanel}</div>
+        <div id="tool-findings" class="form-column" tabindex="-1" role="region" aria-label="Findings">
+          ${nstReferences}${formContent}
+        </div>` : formContent}
     </div>
     <section class="panel output-panel" id="tool-output" tabindex="-1" aria-labelledby="${isNst ? "nst-review-title" : entry.calculator ? "output-title" : "title-output-title"}">${output}</section>
   </div>`;
 
   const layout = main.querySelector(".tool-layout");
   const viewButtons = main.querySelectorAll("[data-tool-view]");
-  let formScroll = 0;
+  const scrollPositions = {};
   for (const button of viewButtons) {
     button.addEventListener("click", () => {
       const view = button.dataset.toolView;
       if (view === layout.dataset.view) return;
-      if (view === "output") formScroll = window.scrollY;
+      scrollPositions[layout.dataset.view] = window.scrollY;
       layout.dataset.view = view;
       for (const toggle of viewButtons) toggle.setAttribute("aria-pressed", String(toggle === button));
       document.getElementById(button.getAttribute("aria-controls")).focus({ preventScroll: true });
-      window.scrollTo(0, view === "form" ? formScroll : 0);
+      window.scrollTo(0, scrollPositions[view] ?? 0);
     });
   }
 

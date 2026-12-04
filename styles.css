@@ -291,6 +291,9 @@ h1 {
 }
 .nav-link:hover { --grid-bg: #eee3d7; background: #eee3d7; }
 .nav-link.is-current { --grid-bg: var(--peach); background: var(--peach); border-color: #ead7c6; color: #472c22; font-weight: 700; }
+.offline-nav { background: transparent; text-align: left; }
+.icon-phone::before { inset: 1px 4px; border: var(--stroke) solid currentColor; border-radius: 3px; }
+.icon-phone::after { left: 8px; right: 8px; bottom: 4px; height: var(--stroke); border-radius: 1px; background: currentColor; }
 .workspace { display: flex; flex-direction: column; min-width: 0; }
 .main {
   flex: 1;
@@ -467,6 +470,7 @@ h1 {
   font-weight: 700;
 }
 .tool-nav a:hover, .quiet-button:hover { text-decoration: underline; text-underline-offset: .18rem; }
+.tool-actions { display: flex; gap: .9rem; align-items: center; }
 .tool-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1.55rem; }
 .tool-intro { display: flex; align-items: center; gap: 1rem; min-width: 0; }
 .tool-header h1 { font-size: clamp(1.95rem, 3.65vw, 3.35rem); }
@@ -574,6 +578,8 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
 .trace-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: .65rem; }
 .trace-controls input[type="range"] { padding-inline: 0; border: 0; background: transparent; accent-color: var(--primary); }
 .trace-readout { min-height: 1.5em; }
+.trace-step { margin: .3rem 0 .65rem; }
+.trace-step .button { flex: 1; }
 .trace-panel #trace-mark-status:empty { display: none; }
 .nst-reference p, .source-list, .guide-list { margin: .65rem 0 0; color: var(--muted); font-size: .875rem; }
 .mnemonic { display: grid; gap: .45rem; margin: .7rem 0; }
@@ -590,6 +596,22 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
 .nst-review h3 { margin: 0; color: inherit; }
 .nst-review ul { margin: .45rem 0 0; padding-left: 1.15rem; font-size: .875rem; }
 .nst-review li + li { margin-top: .28rem; }
+.offline-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.1rem;
+  color: var(--ink);
+  box-shadow: 0 12px 35px #59463333;
+}
+.offline-dialog::backdrop { background: #35282066; }
+.offline-dialog h2 { font-size: 1.22rem; }
+.offline-dialog p, .offline-dialog dl { margin: .7rem 0; }
+.offline-dialog dt { margin-top: .5rem; font-weight: 700; }
+.offline-dialog dd { margin: .1rem 0 0; color: var(--muted); }
+#offline-status { padding: .52rem .7rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--surface); font-weight: 700; }
+#offline-status[data-ready="true"] { background: #edf2e9; border-color: #cddac9; }
+.offline-dialog .actions { justify-content: end; }
 .phone-controls { display: none; }
 
 @media (max-width: 1050px) {
@@ -680,7 +702,10 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
   .viewing-tool .site-header, .viewing-tool .sidebar, .viewing-tool .footer { display: none; }
   .viewing-tool .tool-page { padding-top: max(1rem, env(safe-area-inset-top)); padding-bottom: calc(1.35rem + var(--bottom-controls)); }
   .tool-layout { grid-template-columns: minmax(0, 1fr); }
-  .tool-layout[data-view="form"] #tool-output, .tool-layout[data-view="output"] #tool-fields { display: none; }
+  .tool-layout:is([data-view="form"], [data-view="strip"]) #tool-output,
+  .tool-layout[data-view="output"] #tool-fields,
+  .nst-page .tool-layout[data-view="strip"] #tool-findings,
+  .nst-page .tool-layout[data-view="form"] #tool-strip { display: none; }
   .output-panel { position: static; }
   .output-panel [data-copy] { width: 100%; }
   .fields { grid-template-columns: minmax(0, 1fr); }
@@ -709,6 +734,7 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
     font-weight: 700;
   }
   .phone-controls button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--white); }
+  .nst-page .phone-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

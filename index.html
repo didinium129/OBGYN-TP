@@ -1,14 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ward-app>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f9f5ee">
   <meta name="description" content="OB-GYN rotation tools for ward handoffs, postpartum monitoring, pregnancy dating and IV fluid calculations.">
   <title>OB Ward Templates</title>
+  <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="./assets/ward-app-192.png">
   <link rel="icon" href="./assets/ward-clipboard.webp" type="image/webp">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./offline.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -33,5 +36,18 @@
       <footer class="footer">OB Ward Templates <span>For supervised ward rotation use</span></footer>
     </div>
   </div>
+  <dialog class="panel offline-dialog" id="offline-dialog" aria-labelledby="offline-title">
+    <h2 id="offline-title">Use on your phone offline</h2>
+    <p id="offline-status" role="status">Preparing offline access…</p>
+    <dl>
+      <dt>iPhone</dt><dd>In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown.</dd>
+      <dt>Android</dt><dd>In Chrome, open the menu and choose Install app or Add to Home screen.</dd>
+    </dl>
+    <p>Open the Home Screen icon once while online and wait for <strong>Offline ready</strong>. App files are saved on this device. Worksheet entries and recordings stay in the open page.</p>
+    <div class="actions">
+      <button type="button" class="button" id="offline-retry" hidden>Try again</button>
+      <form method="dialog"><button class="button primary" autofocus>Done</button></form>
+    </div>
+  </dialog>
 </body>
 </html>

@@ -2,13 +2,16 @@
 
 A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, a standalone NST & CTG Interpreter, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
 
-Open the [private hosted site](https://obgyn-ward-templates.sana129129.chatgpt.site/) if you have access, or serve the repository over HTTP for local development:
+Open the [private hosted site](https://obgyn-ward-templates.sana129129.chatgpt.site/) if you have access, or build and serve the app for local development.
 
 ```sh
-python3 -m http.server 8000
+node build.mjs
+python3 -m http.server 3000 --directory dist
 ```
 
-The site runs with no build step or dependencies. Each tool has a shareable link from the overview. Form entries are held in the current page and are not sent to a server or stored by the application. Copy outputs only to your institution’s approved systems.
+The build uses Node.js with no package dependencies and fingerprints the offline app files. Each tool has a shareable link from the overview. Worksheet entries and loaded recordings stay in the current page. Copy outputs only to your institution’s approved systems.
+
+To use the ward tools offline, add the site to your phone’s Home Screen while online, then open the icon and check **Offline access** for **Offline ready**. Offline storage holds the app files for this browser or Home Screen installation.
 
 - `index.html` holds the app shell.
 - `styles.css` contains the responsive layouts and component styling.

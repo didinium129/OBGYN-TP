@@ -167,11 +167,15 @@ export const tracePanel = `<details class="panel trace-panel" id="fetal-trace" o
   <canvas id="trace-canvas" role="img" aria-label="Fetal heart rate and external TOCO on the same time axis. Use the time cursor to read samples."></canvas>
   <div class="trace-controls">
     <label class="field" for="trace-window"><span>Displayed window</span><select id="trace-window">
-      <option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600" selected>10 minutes</option><option value="all">Full recording</option>
+      <option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600" selected>10 minutes</option><option value="all">Full recording</option>
     </select></label>
     <label class="field" for="trace-cursor"><span>Time cursor</span><input id="trace-cursor" type="range" min="0" max="1200" step=".1"></label>
   </div>
   <p class="trace-readout" id="trace-readout"></p>
+  <div class="actions trace-step" role="group" aria-label="Adjust the time cursor">
+    <button type="button" class="button" data-cursor-step="-5" aria-label="Move cursor back five seconds">−5 s</button>
+    <button type="button" class="button" data-cursor-step="5" aria-label="Move cursor forward five seconds">+5 s</button>
+  </div>
   <div class="actions">
     <button type="button" class="button" id="trace-mark">Mark contraction start</button>
     <button type="button" class="button" id="trace-undo" disabled>Undo mark</button>
@@ -275,6 +279,12 @@ export function bindTracePanel(panel) {
   });
   cursor.addEventListener("input", draw);
   windowSelect.addEventListener("change", draw);
+  for (const button of panel.querySelectorAll("[data-cursor-step]")) {
+    button.addEventListener("click", () => {
+      cursor.value = Number(cursor.value) + Number(button.dataset.cursorStep);
+      draw();
+    });
+  }
   canvas.addEventListener("click", event => {
     const { left, width } = canvas.getBoundingClientRect();
     const fraction = (event.clientX - left - plot.left) / (width - plot.left - plot.right);
