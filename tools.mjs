@@ -149,6 +149,132 @@ const textpass = {
     line("Physical exam", values.exam), clinicalPlan(values))
 };
 
+const boldHeading = value => value.replace(/[A-Z]/g, letter => String.fromCodePoint(0x1D400 + letter.charCodeAt(0) - 65));
+
+function boldUnit(value) {
+  return value.toUpperCase().replace(/[A-Z0-9]/g, character => {
+    const code = character.charCodeAt(0);
+    return String.fromCodePoint(code >= 65 ? 0x1D5D4 + code - 65 : 0x1D7EC + code - 48);
+  });
+}
+
+function examinationFields(prefix = "") {
+  return [
+    text(prefix + "dilation", "Cervical dilation", { placeholder: "e.g. 5 cm or Fully" }),
+    text(prefix + "effacement", "Effacement", { placeholder: "e.g. 80% or Fully" }),
+    text(prefix + "station", "Station", { placeholder: "e.g. -1" }),
+    text(prefix + "presentation", "Presentation", { placeholder: "e.g. Cephalic" }),
+    text(prefix + "membranes", "Bag of waters", { placeholder: "e.g. Intact BOW or RBOW" })
+  ];
+}
+
+function examinationLines(values, prefix = "") {
+  const dilation = values[prefix + "dilation"];
+  const effacement = values[prefix + "effacement"];
+  const centimeters = /^(\d+(?:\.\d+)?)(?:\s*cm)?$/i.exec(dilation ?? "")?.[1];
+  const percent = /^(\d+(?:\.\d+)?)(?:\s*%)?$/.exec(effacement ?? "")?.[1];
+  return [
+    centimeters ? `${centimeters} cm dilated` : dilation,
+    percent ? `${percent}% effaced` : effacement,
+    line("St", values[prefix + "station"]), values[prefix + "presentation"], values[prefix + "membranes"]
+  ].filter(Boolean).join("\n");
+}
+
+function erTextpass(v) {
+  const ageSex = [v.age, v.sex].filter(Boolean).join("/");
+  const observations = [
+    line("FH", v.fundal && `${v.fundal} cm`),
+    line("FHB", v.fhr && `${v.fhr} bpm`),
+    examinationLines(v)
+  ].filter(Boolean).join("\n");
+  const labResults = [line("BT", v.bloodType), line("HbsAg", v.hbsag), line("RPR", v.rpr), line("Lab test", v.labTest)].filter(Boolean);
+  if (labResults.length && !v.labTest) labResults.push("Lab test:");
+  const obHistory = [line(boldHeading("OB SCORE"), v.obScore), v.history].filter(Boolean).join("\n");
+
+  return message(
+    block(boldHeading("PATIENT INFO"), line("Name", v.patient), line("Age/CS", [ageSex, v.civil].filter(Boolean).join(", ")),
+      line("Accommodation", v.accommodation), line("Address", v.address)),
+    block(boldHeading("CHIEF COMPLAINT"), v.concern),
+    obHistory,
+    block(boldHeading("MATERNAL RISK FACTORS") + ":", v.riskFactors),
+    labResults.join("\n"), observations,
+    block(boldHeading("ASSESSMENT"), v.assessment), block(boldHeading("PLAN"), v.plan)
+  );
+}
+
+function ieUpdate(v) {
+  let heading = "IE update";
+  if (v.ieTime) {
+    const [hours, minutes] = v.ieTime.split(":");
+    const hour = Number(hours);
+    heading = `IE as of ${hour % 12 || 12}:${minutes}${hour < 12 ? "AM" : "PM"}`;
+  }
+  return message(
+    [heading, line("Unit", v.ieUnit)].filter(Boolean).join("\n"),
+    [v.patient, examinationLines(v, "ie_")].filter(Boolean).join("\n")
+  );
+}
+
+function wheelingNotice(v) {
+  return [
+    `🚑💨 ${v.greeting || "Good morning"}, Docs.`,
+    `Patient ${v.patient} is now wheeling in from ${boldUnit(v.from)} ➤ ${boldUnit(v.to)}.`,
+    "Thank you, Docs."
+  ].join("\n");
+}
+
+const erEndorsement = {
+  id: "er_endorsement", title: "ER Endorsement",
+  summary: "Format an OB ER TEXTPASS, send an IE update, or draft a wheeling-in notice.",
+  sections: [
+    section("Message format",
+      select("messageType", "Message type", [["endorsement", "ER TEXTPASS"], ["ie", "IE update"], ["wheeling", "Wheeling in"]],
+        { initial: "endorsement", wide: true }),
+      patient()),
+    { ...section("Patient details", age(), select("sex", "Sex", [["F", "Female (F)"], ["M", "Male (M)"], ["X", "Other (X)"]]),
+      text("civil", "Civil status"), text("accommodation", "Accommodation", { placeholder: "e.g. Service" }),
+      text("address", "Address", { wide: true })), mode: "endorsement" },
+    { ...section("Complaint and obstetric history", area("concern", "Chief complaint"),
+      text("obScore", "OB score", { wide: true, placeholder: "e.g. G2P1 (1001)" }),
+      area("history", "Obstetric history"), area("riskFactors", "Maternal risk factors")), mode: "endorsement" },
+    { ...section("Screening and labs", text("bloodType", "Blood type (BT)"), text("hbsag", "HBsAg"), text("rpr", "RPR"),
+      area("labTest", "Lab test")), mode: "endorsement" },
+    { ...section("Examination", number("fundal", "Fundal height (cm)", { step: ".1" }), number("fhr", "Fetal heart rate (bpm)"),
+      ...examinationFields()), mode: "endorsement" },
+    { ...section("Assessment and plan", assessment(), plan()), mode: "endorsement" },
+    { ...section("IE findings", text("ieTime", "Examination time", { type: "time" }),
+      text("ieUnit", "Unit", { placeholder: "e.g. ER or LR" }),
+      ...examinationFields("ie_")), mode: "ie" },
+    { ...section("Wheeling route", select("greeting", "Greeting", ["Good morning", "Good afternoon", "Good evening"],
+      { initial: "Good morning", wide: true }), text("from", "From unit", { placeholder: "e.g. ER or LR" }),
+      text("to", "To unit", { placeholder: "e.g. SGW" })), mode: "wheeling" }
+  ],
+  examples: {
+    endorsement: {
+      messageType: "endorsement", patient: "SAMPLE, PATIENT", age: "28", sex: "F", civil: "Married",
+      accommodation: "Service", address: "Example District", concern: "LABOR PAINS",
+      obScore: "G2P1 (1001)", history: "G1 - 2021, Term, NSVD, Example Hospital\nG2 - Current pregnancy",
+      riskFactors: "None reported", bloodType: "O+", hbsag: "NR", rpr: "NR",
+      fundal: "32", fhr: "142", dilation: "Fully", effacement: "Fully", station: "0", presentation: "Cephalic", membranes: "RBOW",
+      assessment: "G2P1 (1001) PREGNANCY UTERINE 38 2/7 WEEKS BY LMP; CEPHALIC IN LABOR",
+      plan: "FOR OB TEAM REVIEW"
+    },
+    ie: {
+      messageType: "ie", patient: "SAMPLE PATIENT", ieTime: "07:25", ieUnit: "LR", ie_dilation: "6", ie_effacement: "70",
+      ie_station: "-1", ie_presentation: "Cephalic", ie_membranes: "Intact BOW"
+    },
+    wheeling: { messageType: "wheeling", patient: "SAMPLE PATIENT", greeting: "Good morning", from: "ER", to: "SGW" }
+  },
+  ready: values => values.messageType === "wheeling"
+    ? Boolean(values.patient && values.from && values.to)
+    : Object.entries(values).some(([key, value]) => key !== "messageType" && value),
+  preview: values => {
+    if (values.messageType === "ie") return ieUpdate(values);
+    if (values.messageType === "wheeling") return wheelingNotice(values);
+    return erTextpass(values);
+  }
+};
+
 const preread = {
   id: "preread", title: "Radiology Pre-read", icon: "⊞",
   summary: "Draft an imaging pre-read request with the relevant clinical context.",
@@ -193,7 +319,7 @@ const flow = {
   ]
 };
 
-export const templates = [transfer, nicu, ctg, postpartum, textpass, preread];
+export const templates = [erEndorsement, transfer, nicu, ctg, postpartum, textpass, preread];
 export const calculators = [wheel, flow];
 
 const dayMs = 86400000;

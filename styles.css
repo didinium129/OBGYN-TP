@@ -389,7 +389,7 @@ h1 {
 .sticker-nicu { --sticker-image: url("./assets/nicu.webp"); }
 .sticker-ctg, .sticker-nst_interpreter { --sticker-image: url("./assets/ctg.webp"); }
 .sticker-postpartum_monitoring { --sticker-image: url("./assets/postpartum_monitoring.webp"); }
-.sticker-textpass { --sticker-image: url("./assets/textpass.webp"); }
+.sticker-textpass, .sticker-er_endorsement { --sticker-image: url("./assets/textpass.webp"); }
 .sticker-preread { --sticker-image: url("./assets/preread.webp"); }
 .sticker-ob_wheels { --sticker-image: url("./assets/ob_wheels.webp"); }
 .sticker-flow_rate { --sticker-image: url("./assets/flow_rate.webp"); }
@@ -425,6 +425,7 @@ h1 {
 .card-art-nst_interpreter { --art-backdrop: #e0ebe5; }
 .card-art-postpartum_monitoring { --art-backdrop: #efe2e5; }
 .card-art-textpass { --art-backdrop: #e7ebdf; }
+.card-art-er_endorsement { --art-backdrop: #f2e3d8; }
 .card-art-preread { --art-backdrop: #e9e7ee; }
 .card-art-ob_wheels { --art-backdrop: #f0e8d4; }
 .card-art-flow_rate { --art-backdrop: #e4ecea; }
@@ -547,11 +548,20 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
 .nst-page .output-panel { position: static; }
 .nst-page .field-note { margin: .55rem 0; color: var(--muted); font-size: .875rem; }
 .nst-page fieldset .field-note { margin: 0 0 .65rem; }
-.trace-panel summary, .nst-reference summary {
+.trace-panel summary, .nst-reference summary, .message-example summary {
   min-height: 2.8rem;
   padding: .48rem 0;
   cursor: pointer;
   font-weight: 700;
+}
+.message-example pre {
+  margin: .4rem 0 0;
+  padding: .7rem;
+  border-radius: .53rem;
+  background: #f6eee5;
+  font: 1rem/1.45 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .trace-examples { margin: .25rem 0 .65rem; }
 .trace-csv { margin-top: .55rem; border-top: 1px solid var(--rule); }

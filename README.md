@@ -1,8 +1,8 @@
 # OB Ward Templates
 
-A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, a standalone NST & CTG Interpreter, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
+A static browser workspace for common OB-GYN rotation handoffs, monitoring sheets, and calculations. It includes ER Endorsement with TEXTPASS, IE updates, and wheeling-in notices, plus Transfer Update, NICU Endorsement and Baby Watch, CTG / NST Tracking, a standalone NST & CTG Interpreter, Postpartum Monitoring, TEXTPASS, Radiology Pre-read, OB Wheels, and an IV Flow Rate Calculator with a drip counter.
 
-Open the [private hosted site](https://obgyn-ward-templates.sana129129.chatgpt.site/) if you have access, or build and serve the app for local development.
+Open the [GitHub Pages site](https://didinium129.github.io/OBGYN-TP/) or build and serve the app for local development.
 
 ```sh
 node build.mjs

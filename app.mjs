@@ -24,6 +24,7 @@ const searchForm = searchInput.form;
 document.body.classList.toggle("viewing-tool", Boolean(tool));
 
 const searchAliases = {
+  er_endorsement: "emergency room labor room ie internal examination wheeling text pass handoff",
   transfer: "movement bed room",
   nicu: "baby watch newborn neonatal",
   ctg: "cardiotocography nonstress fetal heart rate",
@@ -335,10 +336,16 @@ function renderTool(entry) {
   document.title = `${entry.title} · OB Ward Templates`;
   main.classList.add("tool-page");
   const isNst = entry === nstTool;
+  const isEr = entry.id === "er_endorsement";
   if (isNst) main.classList.add("nst-page");
-  const panels = entry.sections.map(({ title, fields, mode, when, note }) =>
+  const example = isEr ? `<details class="panel message-example">
+    <summary>Fictional example</summary>
+    <pre id="message-example"></pre>
+  </details>` : "";
+  const panels = entry.sections.map(({ title, fields, mode, when, note }, index) =>
     `<fieldset class="panel"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}><legend>${title}</legend>
-    ${note ? `<p class="field-note">${note}</p>` : ""}<div class="fields">${fields.map(inputMarkup).join("")}</div></fieldset>`
+    ${note ? `<p class="field-note">${note}</p>` : ""}<div class="fields">${fields.map(inputMarkup).join("")}</div></fieldset>
+    ${index === 0 ? example : ""}`
   ).join("");
   const counter = entry.id === "flow_rate" ? `<fieldset class="panel counter"><legend>Drip rate counter</legend>
     <p>Tap once for each observed drop.</p>
@@ -404,6 +411,8 @@ function renderTool(entry) {
   }
 
   const form = document.querySelector("#tool-form");
+  const exampleText = document.querySelector("#message-example");
+  let messageType;
   const formStatus = document.querySelector("#results-note");
   const messageOutputs = Array.from(document.querySelectorAll("[data-copy]"), button => ({
     button,
@@ -416,6 +425,14 @@ function renderTool(entry) {
 
   function update() {
     if (isNst) syncNstFields(form);
+    if (isEr && form.elements.messageType.value !== messageType) {
+      messageType = form.elements.messageType.value;
+      for (const fieldset of form.querySelectorAll("[data-mode]")) {
+        fieldset.hidden = fieldset.dataset.mode !== messageType;
+        fieldset.disabled = fieldset.hidden;
+      }
+      exampleText.textContent = entry.preview(entry.examples[messageType]);
+    }
     const values = getValues(form);
     const invalid = form.querySelector("input:invalid, select:invalid");
     if (entry.calculator) {
@@ -434,10 +451,11 @@ function renderTool(entry) {
 
     const ready = entry.ready ? entry.ready(values) : Object.values(values).some(Boolean);
     const secondaryReady = entry.secondary && ["patient", "examTime", "dilation", "effacement", "station", "presentation", "membranes", "fhr"].some(id => values[id]);
-    const messages = [ready && !(isNst && invalid) ? entry.preview(values) : "", secondaryReady ? entry.secondary.preview(values) : ""];
+    const invalidDraft = (isNst || isEr) && invalid;
+    const messages = [ready && !invalidDraft ? entry.preview(values) : "", secondaryReady ? entry.secondary.preview(values) : ""];
     messageOutputs.forEach(({ output, status, button }, index) => {
       output.value = messages[index];
-      status.textContent = "";
+      status.textContent = isEr && invalid ? `${invalid.labels[0].querySelector("span").textContent}. ${invalid.validationMessage}` : "";
       button.disabled = !messages[index];
     });
   }
