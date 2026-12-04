@@ -8,7 +8,7 @@ const output = resolve(root, "dist");
 const assets = await readdir(resolve(root, "assets"), { recursive: true });
 const files = [
   "index.html", "styles.css", "app.mjs", "tools.mjs", "er-aids.mjs", "nst.mjs", "trace.mjs", "offline.mjs", "manifest.webmanifest",
-  ...assets.filter(name => /\.(png|webp|woff2|txt)$/.test(name)).map(name => "assets/" + name.split(sep).join("/"))
+  ...assets.filter(name => /\.(png|woff2|txt)$/.test(name)).map(name => "assets/" + name.split(sep).join("/"))
 ].sort();
 
 const hash = createHash("sha256");

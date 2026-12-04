@@ -306,6 +306,36 @@ const erEndorsement = {
   }
 };
 
+export const erCaseSummary = {
+  id: "er_case_summary", title: "ER Case Summary",
+  summary: "Combine several ER cases into one short TEXTPASS.",
+  sections: [
+    section("Report period",
+      dob("reportDate", "Date", { initial: "today" }),
+      text("shift", "Shift or time covered", { placeholder: "e.g. 7 AM–7 PM" }))
+  ],
+  caseFields: [
+    patient(),
+    text("ob", "OB score and AOG", { wide: true, placeholder: "e.g. G2P1 (1001), 39 3/7 weeks" }),
+    text("concern", "Chief complaint", { wide: true }),
+    area("findings", "Key findings"),
+    assessment(),
+    area("disposition", "Plan, disposition or pending items")
+  ],
+  preview(values) {
+    const cases = values.cases.filter(entry => Object.values(entry).some(Boolean));
+    if (!cases.length) return "";
+    const day = epochDay(values.reportDate);
+    const period = [Number.isFinite(day) ? dateLabel(day) : "", values.shift].filter(Boolean).join(" · ");
+    const heading = [boldHeading("ER CASE SUMMARY"), period, `Total cases: ${cases.length}`].filter(Boolean).join("\n");
+    return message(heading, ...cases.map((entry, index) => {
+      const label = [entry.patient || "Case", entry.ob].filter(Boolean).join(" — ");
+      return [`${index + 1}. ${label}`, line("CC", entry.concern), line("Findings", entry.findings),
+        line("Assessment", entry.assessment), line("Plan / disposition", entry.disposition)].filter(Boolean).join("\n");
+    }));
+  }
+};
+
 const preread = {
   id: "preread", title: "Radiology Pre-read", icon: "⊞",
   summary: "Draft an imaging pre-read request with the relevant clinical context.",
@@ -350,7 +380,7 @@ const flow = {
   ]
 };
 
-export const templates = [erEndorsement, transfer, nicu, ctg, postpartum, textpass, preread];
+export const templates = [erEndorsement, erCaseSummary, transfer, nicu, ctg, postpartum, textpass, preread];
 export const calculators = [wheel, flow];
 
 const dayMs = 86400000;

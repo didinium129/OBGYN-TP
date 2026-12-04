@@ -1,4 +1,4 @@
-import { templates, calculators, pregnancyDates, ivRates } from "./tools.mjs";
+import { templates, calculators, erCaseSummary, pregnancyDates, ivRates } from "./tools.mjs";
 import { erAidsMarkup, bindErAids, syncErExam } from "./er-aids.mjs";
 import { nstTool, checkNst, syncNstFields, nstReferences } from "./nst.mjs";
 import { bindTracePanel, tracePanel } from "./trace.mjs";
@@ -26,6 +26,7 @@ document.body.classList.toggle("viewing-tool", Boolean(tool));
 
 const searchAliases = {
   er_endorsement: "emergency room labor room ie internal examination wheeling text pass handoff aog edd gestational age ob score assessment",
+  er_case_summary: "emergency room cases shift report textpass text pass census handoff disposition",
   transfer: "movement bed room",
   nicu: "baby watch newborn neonatal",
   ctg: "cardiotocography nonstress fetal heart rate",
@@ -100,13 +101,19 @@ searchForm.addEventListener("submit", event => {
   else document.querySelector("#search-results-title").focus();
 });
 
-function sticker(entry) {
-  return `<span class="sticker sticker-${entry.id}" aria-hidden="true"></span>`;
+const toolInitials = {
+  er_endorsement: "ER", er_case_summary: "ER", transfer: "TR", nicu: "NICU", ctg: "CTG",
+  nst_interpreter: "NST", postpartum_monitoring: "PP", textpass: "TP",
+  preread: "XR", ob_wheels: "OB", flow_rate: "IV"
+};
+
+function toolIcon(entry, variant = "") {
+  return `<span class="tool-icon ${variant}" aria-hidden="true">${toolInitials[entry.id]}</span>`;
 }
 
-function toolCard(entry, compact = false) {
-  return `<a class="tool-card${compact ? " compact-card" : ""}" href="${toolLink(entry)}">
-    <span class="card-art card-art-${entry.id}">${sticker(entry)}</span>
+function toolCard(entry) {
+  return `<a class="tool-card" href="${toolLink(entry)}">
+    ${toolIcon(entry)}
     <div class="card-content"><h3>${entry.title}</h3><p>${entry.summary}</p></div>
   </a>`;
 }
@@ -120,16 +127,15 @@ function searchWords(value) {
 }
 
 function renderHome() {
-  const [handoffs, monitoring] = groups;
+  const [, monitoring] = groups;
   const quickLinks = [
-    ["Handoffs", "#handoffs", handoffs.tools[0]],
+    ["ER case summary", toolLink(erCaseSummary), erCaseSummary],
     ["Monitoring", "#monitoring", monitoring.tools[0]],
     ["OB Wheels", toolLink(calculators[0]), calculators[0]],
     ["IV flow rate", toolLink(calculators[1]), calculators[1]]
   ];
   main.innerHTML = `<div id="overview-content">
     <header class="intro">
-      <div class="intro-art"><img src="./assets/ward-clipboard.webp" alt="" width="300" height="300" fetchpriority="high"></div>
       <div class="intro-copy">
         <p class="eyebrow">OB-GYN rotation</p>
         <h1>Ward workflow tools</h1>
@@ -140,14 +146,14 @@ function renderHome() {
     <section class="tool-section quick-access" aria-labelledby="quick-access-title">
       ${sectionHeading("quick-access-title", "Quick access", "sparkle")}
       <div class="quick-grid">
-        ${quickLinks.map(([label, href, entry]) => `<a class="quick-link" href="${href}">${sticker(entry)}<span>${label}</span></a>`).join("")}
+        ${quickLinks.map(([label, href, entry]) => `<a class="quick-link" href="${href}">${toolIcon(entry)}<span>${label}</span></a>`).join("")}
       </div>
     </section>
     <div id="library">
       ${groups.map(group => `<section class="tool-section" id="${group.id}" aria-labelledby="${group.id}-title">
         ${sectionHeading(group.id + "-title", group.title, group.icon)}
         <div class="tool-grid${group.id === "handoffs" ? "" : " compact-grid"}">
-          ${group.tools.map(entry => toolCard(entry, group.id !== "handoffs")).join("")}
+          ${group.tools.map(toolCard).join("")}
         </div>
       </section>`).join("")}
     </div>
@@ -333,11 +339,61 @@ function bindCounter(form, update) {
   return reset;
 }
 
+function bindCaseList(form, update) {
+  const list = form.querySelector("#er-cases");
+  const add = form.querySelector("#add-er-case");
+  let nextId = 0;
+
+  function addCase() {
+    const prefix = `case-${++nextId}-`;
+    const panel = document.createElement("details");
+    panel.className = "panel summary-case";
+    panel.dataset.casePrefix = prefix;
+    panel.open = true;
+    panel.innerHTML = `<summary>Case</summary><div class="fields">${erCaseSummary.caseFields
+      .map(field => inputMarkup({ ...field, id: prefix + field.id })).join("")}</div>
+      <div class="actions"><button type="button" class="quiet-button remove-case">Remove case</button></div>`;
+    panel.querySelector(".remove-case").addEventListener("click", () => {
+      const adjacent = panel.nextElementSibling ?? panel.previousElementSibling;
+      panel.remove();
+      update();
+      (adjacent?.querySelector("summary") ?? add).focus();
+    });
+    list.append(panel);
+    return panel;
+  }
+
+  add.addEventListener("click", () => {
+    for (const panel of list.children) panel.open = false;
+    const panel = addCase();
+    update();
+    panel.querySelector("input").focus();
+  });
+
+  return {
+    read(values) {
+      return Array.from(list.children, (panel, index) => {
+        const item = Object.fromEntries(erCaseSummary.caseFields.map(({ id }) => [id, values[panel.dataset.casePrefix + id]]));
+        const label = item.patient ? `Case ${index + 1} · ${item.patient}` : `Case ${index + 1}`;
+        const summary = panel.querySelector("summary");
+        if (summary.textContent !== label) summary.textContent = label;
+        panel.querySelector(".remove-case").hidden = list.children.length === 1;
+        return item;
+      });
+    },
+    reset() {
+      list.replaceChildren();
+      addCase();
+    }
+  };
+}
+
 function renderTool(entry) {
   document.title = `${entry.title} · OB Ward Templates`;
   main.classList.add("tool-page");
   const isNst = entry === nstTool;
   const isEr = entry.id === "er_endorsement";
+  const isCaseSummary = entry === erCaseSummary;
   if (isNst) main.classList.add("nst-page");
   const example = isEr ? `<details class="panel message-example">
     <summary>Fictional example</summary>
@@ -375,10 +431,12 @@ function renderTool(entry) {
   </div>` : "";
   const output = entry.calculator
     ? `<h2 id="output-title">Calculated results</h2><dl class="results" id="results"></dl><p class="results-note" id="results-note" role="status"></p>`
-    : nstReview + (isNst ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
+    : nstReview + (isNst || isCaseSummary ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
       (entry.secondary ? messagePreview(entry.secondary.title, "secondary-output", true) : "") +
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
-  const formContent = `${isEr ? erAidsMarkup(inputMarkup) : ""}<form id="tool-form" class="form-column" autocomplete="off">${panels}</form>${counter}`;
+  const cases = isCaseSummary ? `<div id="er-cases" class="form-column"></div>
+    <div><button type="button" class="button" id="add-er-case">Add case</button></div>` : "";
+  const formContent = `${isEr ? erAidsMarkup(inputMarkup) : ""}<form id="tool-form" class="form-column" autocomplete="off">${panels}${cases}</form>${counter}`;
 
   main.innerHTML = `<nav class="tool-nav" aria-label="Tool navigation">
     <a href="./">All tools</a>
@@ -389,7 +447,7 @@ function renderTool(entry) {
   </nav>
   <header class="tool-header">
     <div class="tool-intro">
-      <span class="tool-emblem card-art-${entry.id}">${sticker(entry)}</span>
+      ${toolIcon(entry, "tool-emblem")}
       <div><h1>${entry.title}</h1><p>${entry.summary}</p></div>
     </div>
   </header>
@@ -456,6 +514,7 @@ function renderTool(entry) {
       exampleText.textContent = entry.preview(entry.examples[messageType]);
     }
     const values = getValues(form);
+    if (caseList) values.cases = caseList.read(values);
     erAids?.update(values);
     if (isEr) syncErExam(form, messageType);
     const invalid = form.querySelector("input:invalid, select:invalid");
@@ -484,6 +543,7 @@ function renderTool(entry) {
     });
   }
 
+  const caseList = isCaseSummary ? bindCaseList(form, update) : null;
   const resetCounter = counter ? bindCounter(form, update) : null;
   const resetTrace = isNst ? bindTracePanel(document.querySelector("#fetal-trace")) : null;
   form.addEventListener("input", update);
@@ -491,6 +551,7 @@ function renderTool(entry) {
   form.addEventListener("submit", event => event.preventDefault());
   document.querySelector("#reset-tool").addEventListener("click", () => {
     restoreDefaults(form, entry);
+    caseList?.reset();
     erAids?.reset();
     resetCounter?.();
     resetTrace?.();
@@ -498,6 +559,7 @@ function renderTool(entry) {
     update();
   });
   restoreDefaults(form, entry);
+  caseList?.reset();
   update();
 }
 
