@@ -22,6 +22,7 @@
       <form class="site-search" role="search" aria-label="Ward tools" action="./">
         <label class="visually-hidden" for="site-search">Search ward tools</label>
         <input id="site-search" type="search" placeholder="Search tools or templates…" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="search-shortcut" data-find-open aria-label="Find a tool"><kbd data-find-key></kbd></button>
         <button type="submit" aria-label="Search"><span class="icon icon-search" aria-hidden="true"></span></button>
       </form>
       <a class="header-library" href="./#library"><span class="icon icon-grid" aria-hidden="true"></span><span>Tool library</span></a>
@@ -39,6 +40,25 @@
       </div>
     </div>
   </div>
+  <dialog class="panel finder-dialog" id="tool-finder" aria-labelledby="finder-title">
+    <header class="finder-header">
+      <h2 id="finder-title">Find a tool</h2>
+      <form method="dialog"><button type="submit" class="icon-button close-finder" aria-label="Close tool finder">×</button></form>
+    </header>
+    <form class="finder-search" role="search" aria-label="Tool finder">
+      <label class="visually-hidden" for="finder-query">Find tools</label>
+      <span class="icon icon-search" aria-hidden="true"></span>
+      <input id="finder-query" type="search" placeholder="Search by name or task…" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus>
+    </form>
+    <p class="finder-status" id="finder-status" role="status"></p>
+    <ul class="finder-results" id="finder-results" aria-label="Matching tools"></ul>
+    <div class="finder-keys">
+      <span><kbd>↑</kbd><kbd>↓</kbd> Move</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </dialog>
+  <p class="visually-hidden" id="pin-status" role="status"></p>
   <dialog class="panel offline-dialog" id="offline-dialog" aria-labelledby="offline-title">
     <h2 id="offline-title">Use on your phone offline</h2>
     <p id="offline-status" role="status">Preparing offline access…</p>

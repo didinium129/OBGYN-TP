@@ -2,6 +2,7 @@ import { templates, calculators, erCaseSummary, pregnancyDates, ivRates } from "
 import { erAidsMarkup, bindErAids, syncErExam } from "./er-aids.mjs";
 import { nstTool, checkNst, syncNstFields, nstReferences } from "./nst.mjs";
 import { bindTracePanel, tracePanel } from "./trace.mjs";
+import { createToolSearch, bindToolFinder, bindSectionJump } from "./tool-navigation.mjs";
 
 const monitoringIds = ["ctg", "postpartum_monitoring"];
 const groups = [
@@ -37,6 +38,7 @@ const searchAliases = {
   ob_wheels: "lmp aog edd gestational age due date ultrasound",
   flow_rate: "fluids drip drops minute infusion"
 };
+const findTools = createToolSearch(library, searchAliases);
 
 function toolLink(entry) {
   return `./#tool=${entry.id}`;
@@ -76,7 +78,7 @@ sidebar.addEventListener("click", event => {
   if (event.target.closest("a")) setMenuOpen(false);
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]") && navToggle.getAttribute("aria-expanded") === "true") {
     setMenuOpen(false);
     navToggle.focus();
   }
@@ -96,7 +98,10 @@ document.querySelector(".skip-link").addEventListener("click", event => {
 searchForm.addEventListener("submit", event => {
   event.preventDefault();
   const query = searchInput.value.trim();
-  if (!query) return;
+  if (!query) {
+    toolFinder.open();
+    return;
+  }
   if (tool) location.assign(`./#search=${encodeURIComponent(query)}`);
   else document.querySelector("#search-results-title").focus();
 });
@@ -111,6 +116,8 @@ function toolIcon(entry, variant = "") {
   return `<span class="tool-icon ${variant}" aria-hidden="true">${toolInitials[entry.id]}</span>`;
 }
 
+const toolFinder = bindToolFinder(groups, findTools, toolLink, toolIcon);
+
 function toolCard(entry) {
   return `<a class="tool-card" href="${toolLink(entry)}">
     ${toolIcon(entry)}
@@ -120,10 +127,6 @@ function toolCard(entry) {
 
 function sectionHeading(id, title, symbol) {
   return `<div class="section-head">${icon(symbol)}<h2 id="${id}">${title}</h2></div>`;
-}
-
-function searchWords(value) {
-  return value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 }
 
 function renderHome() {
@@ -140,13 +143,20 @@ function renderHome() {
       <p class="intro-description">Handoffs, monitoring, and ward calculations.</p>
     </header>
     <section class="tool-section quick-access" aria-labelledby="quick-access-title">
-      ${sectionHeading("quick-access-title", "Quick access", "sparkle")}
+      <div class="section-head">
+        ${icon("sparkle")}<h2 id="quick-access-title">Quick access</h2>
+        <button type="button" class="quiet-button manage-shortcuts" data-find-open>Find &amp; pin</button>
+      </div>
       <div class="quick-grid">
         ${quickLinks.map(({ label, detail, href, entry, tone }) => `<a class="quick-link" data-tone="${tone}" href="${href}">
           ${toolIcon(entry)}
           <span class="quick-copy"><strong>${label}</strong><small>${detail}</small></span>
         </a>`).join("")}
       </div>
+    </section>
+    <section class="tool-section pinned-tools" id="pinned-tools" aria-labelledby="pinned-title" hidden>
+      ${sectionHeading("pinned-title", "Pinned tools", "pin")}
+      <ul class="pinned-links"></ul>
     </section>
     <div id="library">
       ${groups.map(group => `<section class="tool-section" id="${group.id}" aria-labelledby="${group.id}-title">
@@ -167,10 +177,6 @@ function renderHome() {
   const results = document.querySelector("#search-results");
   const summary = document.querySelector("#search-summary");
   const resultCards = document.querySelector("#search-cards");
-  const searchable = library.map(entry => ({
-    entry,
-    words: searchWords(`${entry.id} ${entry.title} ${entry.summary} ${searchAliases[entry.id]}`)
-  }));
 
   function updateSearch() {
     const query = searchInput.value.trim();
@@ -178,14 +184,11 @@ function renderHome() {
     results.hidden = !query;
     if (!query) return;
 
-    const words = searchWords(query);
-    const matches = words.length
-      ? searchable.filter(item => words.every(word => item.words.some(candidate => candidate.startsWith(word))))
-      : [];
+    const matches = findTools(query);
     summary.textContent = matches.length
       ? `${matches.length} ${matches.length === 1 ? "tool" : "tools"} found for “${query}”.`
       : `No tools found for “${query}”. Try a tool name or a term like “handoff” or “IV”.`;
-    resultCards.innerHTML = matches.map(({ entry }) => toolCard(entry)).join("");
+    resultCards.innerHTML = matches.map(toolCard).join("");
   }
 
   function restoreSearch() {
@@ -252,7 +255,7 @@ function messagePreview(title, id, secondary = false, copyLabel = "Copy message"
   const heading = secondary ? "h3" : "h2";
   return `<${heading} id="title-${id}">${title}</${heading}>
     <textarea id="${id}" class="output-text ${secondary ? "secondary" : ""}" aria-labelledby="title-${id}" readonly placeholder="Enter details to build your message."></textarea>
-    <div class="actions"><button type="button" class="button primary" data-copy="${id}" ${secondary ? 'aria-label="Copy baby watch update"' : ""}>${copyLabel}</button>
+    <div class="actions preview-actions"><button type="button" class="button primary" data-copy="${id}" ${secondary ? 'aria-label="Copy baby watch update"' : ""}>${copyLabel}</button>
     <span class="action-status" id="status-${id}" role="status"></span></div>`;
 }
 
@@ -348,6 +351,7 @@ function bindCaseList(form, update) {
     const panel = document.createElement("details");
     panel.className = "panel summary-case";
     panel.dataset.casePrefix = prefix;
+    panel.tabIndex = -1;
     panel.open = true;
     panel.innerHTML = `<summary>Case</summary><div class="fields">${erCaseSummary.caseFields
       .map(field => inputMarkup({ ...field, id: prefix + field.id })).join("")}</div>
@@ -373,7 +377,8 @@ function bindCaseList(form, update) {
     read(values) {
       return Array.from(list.children, (panel, index) => {
         const item = Object.fromEntries(erCaseSummary.caseFields.map(({ id }) => [id, values[panel.dataset.casePrefix + id]]));
-        const label = item.patient ? `Case ${index + 1} · ${item.patient}` : `Case ${index + 1}`;
+        panel.dataset.formSection = `Case ${index + 1}`;
+        const label = item.patient ? `${panel.dataset.formSection} · ${item.patient}` : panel.dataset.formSection;
         const summary = panel.querySelector("summary");
         if (summary.textContent !== label) summary.textContent = label;
         panel.querySelector(".remove-case").hidden = list.children.length === 1;
@@ -412,7 +417,7 @@ function renderTool(entry) {
       ? '<button type="button" class="quiet-button er-build-assessment" data-build-assessment>Build assessment</button>' : "";
     const examStatus = isEr && fields.some(field => field.id === "dilation" || field.id === "ie_dilation")
       ? `<p class="action-status er-exam-check" id="er-exam-${mode}" role="status"></p>` : "";
-    return `<fieldset class="panel"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}>
+    return `<fieldset class="panel" data-form-section="${title}" tabindex="-1"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}>
       ${legend}${guide}${note ? `<p class="field-note">${note}</p>` : ""}${assessmentButton}<div class="fields">${fields.map(inputMarkup).join("")}</div>${examStatus}
     </fieldset>${index === 0 ? example : ""}`;
   }).join("");
@@ -435,11 +440,16 @@ function renderTool(entry) {
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
   const cases = isCaseSummary ? `<div id="er-cases" class="form-column"></div>
     <div><button type="button" class="button" id="add-er-case">Add case</button></div>` : "";
-  const formContent = `${isEr ? erAidsMarkup(inputMarkup) : ""}<form id="tool-form" class="form-column" autocomplete="off">${panels}${cases}</form>${counter}`;
+  const sectionMenu = entry.sections.length > 2 || isCaseSummary ? `<details id="section-jump" class="section-jump">
+    <summary>${icon("list")}Jump to section</summary>
+    <nav aria-label="Form sections"></nav>
+  </details>` : "";
+  const formContent = `${sectionMenu}${isEr ? erAidsMarkup(inputMarkup) : ""}<form id="tool-form" class="form-column" autocomplete="off">${panels}${cases}</form>${counter}`;
 
   main.innerHTML = `<nav class="tool-nav" aria-label="Tool navigation">
     <a href="./">All tools</a>
     <div class="tool-actions">
+      <button type="button" class="icon-button find-tool" data-find-open aria-label="Find a tool" title="Find a tool">${icon("search")}</button>
       <button type="button" class="quiet-button" data-offline-open>Offline access</button>
       <button type="button" class="quiet-button" id="reset-tool">Reset</button>
     </div>
@@ -449,6 +459,7 @@ function renderTool(entry) {
       ${toolIcon(entry, "tool-emblem")}
       <div><h1>${entry.title}</h1><p>${entry.summary}</p></div>
     </div>
+    ${toolFinder.pinButton(entry)}
   </header>
   <div class="phone-controls" role="group" aria-label="Tool view">
     ${isNst ? `<button type="button" data-tool-view="strip" aria-controls="tool-strip" aria-pressed="true">Strip</button>
@@ -467,6 +478,8 @@ function renderTool(entry) {
   </div>`;
 
   const layout = main.querySelector(".tool-layout");
+  const sectionJump = main.querySelector("#section-jump");
+  if (sectionJump) bindSectionJump(sectionJump, main.querySelector("#tool-fields"));
   const viewButtons = main.querySelectorAll("[data-tool-view]");
   const scrollPositions = {};
   for (const button of viewButtons) {
@@ -475,6 +488,7 @@ function renderTool(entry) {
       if (view === layout.dataset.view) return;
       scrollPositions[layout.dataset.view] = window.scrollY;
       layout.dataset.view = view;
+      sectionJump?.removeAttribute("open");
       for (const toggle of viewButtons) toggle.setAttribute("aria-pressed", String(toggle === button));
       document.getElementById(button.getAttribute("aria-controls")).focus({ preventScroll: true });
       window.scrollTo(0, scrollPositions[view] ?? 0);
@@ -564,3 +578,4 @@ function renderTool(entry) {
 
 if (tool) renderTool(tool);
 else renderHome();
+toolFinder.refreshPins();

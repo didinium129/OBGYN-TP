@@ -121,7 +121,7 @@ function aidMarkup(id, title, guidance, fields, applyLabel, inputMarkup) {
 }
 
 export function erAidsMarkup(inputMarkup) {
-  return `<div class="panel er-aids" id="er-aids">
+  return `<div class="panel er-aids" id="er-aids" data-form-section="Calculators and draft assessment" tabindex="-1">
     ${aidMarkup("dating", "Gestational age &amp; due date",
       'Use the charted dating. LMP dating assumes a regular 28-day cycle. <a href="https://publications.smfm.org/publications/239-acog-committee-opinion-700-methods-for-estimating-the/" target="_blank" rel="noopener">Dating guidance</a> · <a href="https://publications.smfm.org/publications/148-acog-committee-opinion-579-definition-of-term-pregnancy/" target="_blank" rel="noopener">Term definitions</a>',
       datingFields, "Use dating in draft", inputMarkup)}
