@@ -342,11 +342,20 @@ function renderTool(entry) {
     <summary>Fictional example</summary>
     <pre id="message-example"></pre>
   </details>` : "";
-  const panels = entry.sections.map(({ title, fields, mode, when, note }, index) =>
-    `<fieldset class="panel"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}><legend>${title}</legend>
-    ${note ? `<p class="field-note">${note}</p>` : ""}<div class="fields">${fields.map(inputMarkup).join("")}</div></fieldset>
-    ${index === 0 ? example : ""}`
-  ).join("");
+  const panels = entry.sections.map(({ title, fields, mode, when, note, help }, index) => {
+    const helpId = `input-guide-${index}`;
+    const legend = help
+      ? `<legend class="guided-legend"><span class="guided-title"><span>${title}</span>
+        <button type="button" class="input-help-toggle" aria-expanded="false" aria-controls="${helpId}" aria-label="Help with ${title}"><span aria-hidden="true">?</span></button>
+      </span></legend>`
+      : `<legend>${title}</legend>`;
+    const guide = help
+      ? `<dl class="input-guide" id="${helpId}" hidden>${help.map(([label, tip]) => `<div><dt>${label}</dt><dd>${tip}</dd></div>`).join("")}</dl>`
+      : "";
+    return `<fieldset class="panel"${mode ? ` data-mode="${mode}"` : ""}${when ? ` data-when="${when}"` : ""}>
+      ${legend}${guide}${note ? `<p class="field-note">${note}</p>` : ""}<div class="fields">${fields.map(inputMarkup).join("")}</div>
+    </fieldset>${index === 0 ? example : ""}`;
+  }).join("");
   const counter = entry.id === "flow_rate" ? `<fieldset class="panel counter"><legend>Drip rate counter</legend>
     <p>Tap once for each observed drop.</p>
     <label class="field" for="counter-set"><span>Tubing set</span><select id="counter-set"><option value="macroGtt">Macroset</option><option value="microGtt">Microset</option></select></label>
@@ -411,6 +420,13 @@ function renderTool(entry) {
   }
 
   const form = document.querySelector("#tool-form");
+  for (const button of form.querySelectorAll(".input-help-toggle")) {
+    const guide = document.getElementById(button.getAttribute("aria-controls"));
+    button.addEventListener("click", () => {
+      guide.hidden = !guide.hidden;
+      button.setAttribute("aria-expanded", String(!guide.hidden));
+    });
+  }
   const exampleText = document.querySelector("#message-example");
   let messageType;
   const formStatus = document.querySelector("#results-note");

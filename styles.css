@@ -563,6 +563,48 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.guided-legend { max-inline-size: 100%; }
+.guided-title { display: inline-flex; align-items: center; gap: .18rem; max-inline-size: 100%; }
+.guided-title > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.input-help-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--primary);
+}
+.input-help-toggle span {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: .86rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.input-help-toggle:hover span, .input-help-toggle[aria-expanded="true"] span {
+  border-color: var(--primary);
+  background: var(--peach);
+}
+.input-guide {
+  display: grid;
+  gap: .55rem;
+  margin: 0 0 .85rem;
+  padding: .72rem;
+  border: 1px solid var(--rule);
+  border-radius: .55rem;
+  background: var(--surface);
+}
+.input-guide dt { font-weight: 700; }
+.input-guide dd { margin: .1rem 0 0; color: var(--muted); }
 .trace-examples { margin: .25rem 0 .65rem; }
 .trace-csv { margin-top: .55rem; border-top: 1px solid var(--rule); }
 .trace-upload.field input { font-size: 1rem; }

@@ -168,6 +168,12 @@ function examinationFields(prefix = "") {
   ];
 }
 
+const examinationHelp = [
+  ["Dilation and effacement", "Enter the measured dilation and effacement, for example 5 cm and 80%. Fully also works when recorded."],
+  ["Station and presentation", "Use the signed station, such as -1 or +2, and the documented presentation, such as Cephalic."],
+  ["Bag of waters", "Use the recorded membrane status, such as Intact BOW or RBOW."]
+];
+
 function examinationLines(values, prefix = "") {
   const dilation = values[prefix + "dilation"];
   const effacement = values[prefix + "effacement"];
@@ -227,27 +233,52 @@ const erEndorsement = {
   id: "er_endorsement", title: "ER Endorsement",
   summary: "Format an OB ER TEXTPASS, send an IE update, or draft a wheeling-in notice.",
   sections: [
-    section("Message format",
+    { ...section("Message format",
       select("messageType", "Message type", [["endorsement", "ER TEXTPASS"], ["ie", "IE update"], ["wheeling", "Wheeling in"]],
         { initial: "endorsement", wide: true }),
-      patient()),
+      patient()), help: [
+      ["Message type", "Choose ER TEXTPASS for a full handoff, IE update for exam findings, or Wheeling in for patient movement."],
+      ["Patient", "Use the patient name or approved identifier your ward uses for handoffs."]
+    ] },
     { ...section("Patient details", age(), select("sex", "Sex", [["F", "Female (F)"], ["M", "Male (M)"], ["X", "Other (X)"]]),
       text("civil", "Civil status"), text("accommodation", "Accommodation", { placeholder: "e.g. Service" }),
-      text("address", "Address", { wide: true })), mode: "endorsement" },
+      text("address", "Address", { wide: true })), mode: "endorsement", help: [
+      ["Age/CS", "Enter age in years, select the recorded sex, and enter civil status. The message combines them, for example 28/F, Married."],
+      ["Accommodation and address", "Enter the recorded accommodation, such as Service, and the address used for the handoff."]
+    ] },
     { ...section("Complaint and obstetric history", area("concern", "Chief complaint"),
       text("obScore", "OB score", { wide: true, placeholder: "e.g. G2P1 (1001)" }),
-      area("history", "Obstetric history"), area("riskFactors", "Maternal risk factors")), mode: "endorsement" },
+      area("history", "Obstetric history"), area("riskFactors", "Maternal risk factors")), mode: "endorsement", help: [
+      ["Chief complaint and OB score", "Enter the reason for coming in, such as labor pains, and copy the recorded OB score, such as G2P1 (1001)."],
+      ["Obstetric history", "Use one line per pregnancy. Include the year, gestational age, outcome, and delivery details when known. Label the current pregnancy."],
+      ["Maternal risk factors", "List the documented maternal risk factors, one per line if helpful."]
+    ] },
     { ...section("Screening and labs", text("bloodType", "Blood type (BT)"), text("hbsag", "HBsAg"), text("rpr", "RPR"),
-      area("labTest", "Lab test")), mode: "endorsement" },
+      area("labTest", "Lab test")), mode: "endorsement", help: [
+      ["Blood type", "Enter the ABO and Rh result as recorded, such as O+."],
+      ["HBsAg, RPR, and other labs", "Use the wording from the lab report. For additional tests, enter the test name and the available result or status."]
+    ] },
     { ...section("Examination", number("fundal", "Fundal height (cm)", { step: ".1" }), number("fhr", "Fetal heart rate (bpm)"),
-      ...examinationFields()), mode: "endorsement" },
-    { ...section("Assessment and plan", assessment(), plan()), mode: "endorsement" },
+      ...examinationFields()), mode: "endorsement", help: [
+      ["FH and FHB", "Enter just the numbers for fundal height and fetal heart rate. The message adds cm and bpm."],
+      ...examinationHelp
+    ] },
+    { ...section("Assessment and plan", assessment(), plan()), mode: "endorsement", help: [
+      ["Assessment", "Enter the documented impression. Include gestational age and dating basis, presentation, and labor status when recorded."],
+      ["Plan", "Enter the agreed next step or receiving service."]
+    ] },
     { ...section("IE findings", text("ieTime", "Examination time", { type: "time" }),
       text("ieUnit", "Unit", { placeholder: "e.g. ER or LR" }),
-      ...examinationFields("ie_")), mode: "ie" },
+      ...examinationFields("ie_")), mode: "ie", help: [
+      ["Examination time and unit", "Enter the time the exam was performed and the unit if useful, such as ER or LR. A time of 00:46 appears as 12:46AM."],
+      ...examinationHelp
+    ] },
     { ...section("Wheeling route", select("greeting", "Greeting", ["Good morning", "Good afternoon", "Good evening"],
       { initial: "Good morning", wide: true }), text("from", "From unit", { placeholder: "e.g. ER or LR" }),
-      text("to", "To unit", { placeholder: "e.g. SGW" })), mode: "wheeling" }
+      text("to", "To unit", { placeholder: "e.g. SGW" })), mode: "wheeling", help: [
+      ["Greeting", "Pick the greeting you want the receiving team to see."],
+      ["From unit and To unit", "Enter the sending and receiving units, such as ER and SGW. The message formats the route in bold."]
+    ] }
   ],
   examples: {
     endorsement: {
