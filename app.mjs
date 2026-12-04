@@ -9,8 +9,12 @@ const groups = [
   { id: "calculators", title: "Calculators", icon: "grid", tools: calculators }
 ];
 const library = groups.flatMap(group => group.tools);
-const params = new URLSearchParams(location.search);
-const tool = library.find(entry => entry.id === params.get("tool"));
+function requestedToolId() {
+  return new URLSearchParams(location.hash.slice(1)).get("tool")
+    ?? new URLSearchParams(location.search).get("tool");
+}
+const toolId = requestedToolId();
+const tool = library.find(entry => entry.id === toolId);
 const activeGroup = groups.find(group => group.tools.includes(tool));
 const main = document.querySelector("#main");
 const sidebar = document.querySelector("#sidebar-navigation");
@@ -32,7 +36,7 @@ const searchAliases = {
 };
 
 function toolLink(entry) {
-  return `./?tool=${entry.id}`;
+  return `./#tool=${entry.id}`;
 }
 
 function icon(name) {
@@ -74,8 +78,17 @@ document.addEventListener("keydown", event => {
     navToggle.focus();
   }
 });
-window.addEventListener("hashchange", updateNavigation);
+window.addEventListener("hashchange", () => {
+  if (requestedToolId() !== toolId) location.reload();
+  else updateNavigation();
+});
 updateNavigation();
+
+document.querySelector(".skip-link").addEventListener("click", event => {
+  event.preventDefault();
+  main.focus();
+  main.scrollIntoView({ block: "start" });
+});
 
 searchForm.addEventListener("submit", event => {
   event.preventDefault();
