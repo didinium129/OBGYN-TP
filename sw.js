@@ -28,8 +28,8 @@ async function cacheShell() {
     const kind = name.slice(name.lastIndexOf(".") + 1);
     const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
     if (!response.ok || !mediaTypes[kind]?.includes(type)) throw new Error("App resource unavailable");
-    if (name === "index.html" && !(await response.clone().text()).includes("data-ward-app")) {
-      throw new Error("App is behind sign-in");
+    if (name === "index.html" && !(await response.clone().text()).includes(`data-ward-release="${release}"`)) {
+      throw new Error("App shell release unavailable");
     }
     await cache.put(url, response);
   }));
@@ -46,7 +46,7 @@ function prepare() {
 }
 
 self.addEventListener("install", event => {
-  event.waitUntil(prepare());
+  event.waitUntil(prepare().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
@@ -59,7 +59,8 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("message", event => {
   const reply = event.ports[0];
-  if (event.data !== "ward-offline-ready" || !reply) return;
+  const ready = "ward-offline-ready";
+  if (!reply || (event.data !== ready && event.data !== `${ready}:${release}`)) return;
   event.waitUntil(prepare().then(() => reply.postMessage(true), () => reply.postMessage(false)));
 });
 

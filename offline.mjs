@@ -1,6 +1,7 @@
 const dialog = document.querySelector("#offline-dialog");
 const status = document.querySelector("#offline-status");
 const retry = document.querySelector("#offline-retry");
+const release = document.documentElement.dataset.wardRelease;
 let setup;
 
 function setStatus(text, ready = false, canRetry = false) {
@@ -14,12 +15,19 @@ function askWorker(worker) {
     const channel = new MessageChannel();
     function finish(ready) {
       clearTimeout(timeout);
+      navigator.serviceWorker.removeEventListener("controllerchange", replaced);
       channel.port1.close();
       resolve(ready);
     }
+    const replaced = () => finish(false);
     const timeout = setTimeout(() => finish(false), 15000);
     channel.port1.onmessage = event => finish(event.data === true);
-    worker.postMessage("ward-offline-ready", [channel.port2]);
+    navigator.serviceWorker.addEventListener("controllerchange", replaced, { once: true });
+    try {
+      worker.postMessage(release ? `ward-offline-ready:${release}` : "ward-offline-ready", [channel.port2]);
+    } catch {
+      finish(false);
+    }
   });
 }
 
@@ -33,19 +41,24 @@ async function checkOffline() {
     const registration = await navigator.serviceWorker.getRegistration()
       ?? await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
     let timeout;
-    const active = registration.active ?? (await Promise.race([
+    let active = registration.active ?? (await Promise.race([
       navigator.serviceWorker.ready,
       new Promise(resolve => { timeout = setTimeout(() => resolve(null), 20000); })
     ]))?.active;
     clearTimeout(timeout);
-    if (active && await askWorker(active)) {
-      setStatus("Offline ready", true);
-      return;
+    while (active) {
+      if (await askWorker(active)) {
+        setStatus("Offline ready", true);
+        return;
+      }
+      const current = navigator.serviceWorker.controller ?? registration.active;
+      if (current === active) break;
+      active = current;
     }
   } catch {
     // The dialog provides the same recovery when sign-in or browser storage is unavailable.
   }
-  setStatus("Open this app online to prepare offline access on this device.", false, true);
+  setStatus("Open or refresh the app online to prepare offline access on this device.", false, true);
 }
 
 function prepareOffline() {

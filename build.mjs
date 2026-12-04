@@ -24,6 +24,10 @@ for (const name of files) {
 }
 
 const release = hash.digest("hex").slice(0, 16);
+const page = resolve(output, "index.html");
+const html = await readFile(page, "utf8");
+await writeFile(page, html.replace("data-ward-app", `data-ward-app data-ward-release="${release}"`));
+
 const shellFiles = files.filter(name => !name.endsWith(".txt"));
 const buildInfo = `const release = ${JSON.stringify(release)};\nconst shellFiles = ${JSON.stringify(shellFiles)};\n`;
 await writeFile(resolve(output, "sw.js"), buildInfo + worker);
