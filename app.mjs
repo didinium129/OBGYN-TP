@@ -30,9 +30,9 @@ const searchAliases = {
   er_case_summary: "emergency room cases shift report textpass text pass census handoff disposition",
   transfer: "movement bed room",
   nicu: "baby watch newborn neonatal",
-  ctg: "cardiotocography nonstress fetal heart rate",
+  ctg: "cardiotocography nonstress fetal heart rate bvadc figo quick vitals",
   nst_interpreter: "cardiotocography nonstress fetal heart rate toco bvadc veal chops figo interpret text pass",
-  postpartum_monitoring: "vital signs vitals post partum",
+  postpartum_monitoring: "vital signs vitals post partum postop post op postoperative pacu",
   textpass: "text pass endorsement",
   preread: "pre read x-ray radiology",
   ob_wheels: "lmp aog edd gestational age due date ultrasound",
@@ -399,6 +399,10 @@ function renderTool(entry) {
   const isNst = entry === nstTool;
   const isEr = entry.id === "er_endorsement";
   const isCaseSummary = entry === erCaseSummary;
+  const isPostpartum = entry.id === "postpartum_monitoring";
+  const isCtg = entry.id === "ctg";
+  const figoStart = isNst && new URLSearchParams(location.hash.slice(1)).get("mode") === "figo";
+  const initialView = isNst && !figoStart ? "strip" : "form";
   if (isNst) main.classList.add("nst-page");
   const example = isEr ? `<details class="panel message-example">
     <summary>Fictional example</summary>
@@ -433,10 +437,11 @@ function renderTool(entry) {
     <h2 id="nst-review-title">Criteria check</h2>
     <div class="nst-review" id="nst-review" aria-live="polite"><h3></h3><ul></ul></div>
     <p class="field-note">Based on your entries. Review the original tracing and clinical context with your team.</p>
+    <button class="button" type="button" id="apply-figo" hidden></button>
   </div>` : "";
   const output = entry.calculator
     ? `<h2 id="output-title">Calculated results</h2><dl class="results" id="results"></dl><p class="results-note" id="results-note" role="status"></p>`
-    : nstReview + (isNst || isCaseSummary ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
+    : nstReview + (isNst || isCaseSummary || isPostpartum || isCtg ? messagePreview("TEXTPASS preview", "output-title", false, "Copy TEXTPASS") : messagePreview("Message preview", "output-title")) +
       (entry.secondary ? messagePreview(entry.secondary.title, "secondary-output", true) : "") +
       `<p class="privacy">Entries stay in this page. Use your ward’s approved channel to share patient information.</p>`;
   const cases = isCaseSummary ? `<div id="er-cases" class="form-column"></div>
@@ -463,12 +468,12 @@ function renderTool(entry) {
     ${toolFinder.pinButton(entry)}
   </header>
   <div class="phone-controls" role="group" aria-label="Tool view">
-    ${isNst ? `<button type="button" data-tool-view="strip" aria-controls="tool-strip" aria-pressed="true">Strip</button>
-      <button type="button" data-tool-view="form" aria-controls="tool-findings" aria-pressed="false">Findings</button>`
+    ${isNst ? `<button type="button" data-tool-view="strip" aria-controls="tool-strip" aria-pressed="${!figoStart}">Strip</button>
+      <button type="button" data-tool-view="form" aria-controls="tool-findings" aria-pressed="${figoStart}">Findings</button>`
       : '<button type="button" data-tool-view="form" aria-controls="tool-fields" aria-pressed="true">Form</button>'}
     <button type="button" data-tool-view="output" aria-controls="tool-output" aria-pressed="false">${entry.calculator ? "Results" : isNst ? "Review" : "Preview"}</button>
   </div>
-  <div class="tool-layout" data-view="${isNst ? "strip" : "form"}">
+  <div class="tool-layout" data-view="${initialView}">
     <div class="form-column" id="tool-fields" role="region" aria-label="Tool form" tabindex="-1">
       ${isNst ? `<div id="tool-strip" tabindex="-1" role="region" aria-label="Tracing">${tracePanel}</div>
         <div id="tool-findings" class="form-column" tabindex="-1" role="region" aria-label="Findings">
@@ -506,6 +511,13 @@ function renderTool(entry) {
     });
   }
   const exampleText = document.querySelector("#message-example");
+  const figoButton = document.querySelector("#apply-figo");
+  let appliedAssessment = "";
+  figoButton?.addEventListener("click", () => {
+    appliedAssessment = figoButton.dataset.assessment;
+    form.elements.assessment.value = appliedAssessment;
+    update();
+  });
   let messageType;
   const formStatus = document.querySelector("#results-note");
   const messageOutputs = Array.from(document.querySelectorAll("[data-copy]"), button => ({
@@ -525,13 +537,22 @@ function renderTool(entry) {
         field.querySelector("input").disabled = field.hidden;
       }
     }
-    if (isEr && form.elements.messageType.value !== messageType) {
+    if (isCtg) {
+      const mode = form.elements.messageType.value;
+      for (const fieldset of form.querySelectorAll("[data-mode], [data-when=ctgVitals]")) {
+        const visible = fieldset.dataset.when === "ctgVitals"
+          ? mode === "detailed" || form.elements.includeVitals.value === "yes"
+          : fieldset.dataset.mode === mode;
+        fieldset.hidden = !visible;
+        fieldset.disabled = !visible;
+      }
+    } else if ((isEr || isPostpartum) && form.elements.messageType.value !== messageType) {
       messageType = form.elements.messageType.value;
       for (const fieldset of form.querySelectorAll("[data-mode]")) {
         fieldset.hidden = fieldset.dataset.mode !== messageType;
         fieldset.disabled = fieldset.hidden;
       }
-      exampleText.textContent = entry.preview(entry.examples[messageType]);
+      if (exampleText) exampleText.textContent = entry.preview(entry.examples[messageType]);
     }
     const values = getValues(form);
     if (caseList) values.cases = caseList.read(values);
@@ -548,17 +569,33 @@ function renderTool(entry) {
       return;
     }
 
-    if (isNst) renderNstReview(invalid
-      ? { title: "Check the entered values", tone: "pending", details: [`${invalid.labels[0].querySelector("span").textContent}. ${invalid.validationMessage}`] }
-      : checkNst(values));
+    if (isNst) {
+      const result = invalid
+        ? { title: "Check the entered values", tone: "pending", details: [`${invalid.labels[0].querySelector("span").textContent}. ${invalid.validationMessage}`] }
+        : checkNst(values);
+      renderNstReview(result);
+      const category = result.figoCategory;
+      const suggested = category && (category !== "Normal" || result.tone === "met") ? `FIGO ${category}` : "";
+      if (appliedAssessment && form.elements.assessment.value !== appliedAssessment) appliedAssessment = "";
+      if (appliedAssessment && suggested !== appliedAssessment) {
+        form.elements.assessment.value = "";
+        values.assessment = "";
+        appliedAssessment = "";
+      }
+      figoButton.hidden = !suggested;
+      figoButton.disabled = suggested === values.assessment;
+      figoButton.dataset.assessment = suggested;
+      figoButton.textContent = figoButton.disabled ? `${suggested} entered`
+        : values.assessment ? `Replace assessment with ${suggested}` : `Use ${suggested} in assessment`;
+    }
 
     const ready = entry.ready ? entry.ready(values) : Object.values(values).some(Boolean);
     const secondaryReady = entry.secondary && ["patient", "examTime", "dilation", "effacement", "station", "presentation", "membranes", "fhr"].some(id => values[id]);
-    const invalidDraft = (isNst || isEr) && invalid;
+    const invalidDraft = (isNst || isEr || isPostpartum || isCtg) && invalid;
     const messages = [ready && !invalidDraft ? entry.preview(values) : "", secondaryReady ? entry.secondary.preview(values) : ""];
     messageOutputs.forEach(({ output, status, button }, index) => {
       output.value = messages[index];
-      status.textContent = isEr && invalid ? `${invalid.labels[0].querySelector("span").textContent}. ${invalid.validationMessage}` : "";
+      status.textContent = !isNst && invalidDraft ? `${invalid.labels[0].querySelector("span").textContent}. ${invalid.validationMessage}` : "";
       button.disabled = !messages[index];
     });
   }
@@ -571,6 +608,7 @@ function renderTool(entry) {
   form.addEventListener("submit", event => event.preventDefault());
   document.querySelector("#reset-tool").addEventListener("click", () => {
     restoreDefaults(form, entry);
+    if (figoStart) form.elements.context.value = "figo";
     caseList?.reset();
     erAids?.reset();
     resetCounter?.();
@@ -579,6 +617,7 @@ function renderTool(entry) {
     update();
   });
   restoreDefaults(form, entry);
+  if (figoStart) form.elements.context.value = "figo";
   caseList?.reset();
   update();
 }

@@ -667,8 +667,8 @@ fieldset.panel legend { padding: 0 .3rem; font-size: 1.03rem; font-weight: 700; 
 .counter p { margin: 0; font-size: .93rem; }
 .counter .actions { margin-top: 0; }
 .nst-page .output-panel { position: static; }
-.nst-page .field-note { margin: .55rem 0; color: var(--muted); font-size: .875rem; }
-.nst-page fieldset .field-note { margin: 0 0 .65rem; }
+.field-note { margin: .55rem 0; color: var(--muted); font-size: .875rem; }
+fieldset .field-note { margin: 0 0 .65rem; }
 .trace-panel summary, .nst-reference summary, .message-example summary, .er-aid summary, .summary-case summary {
   min-height: 2.8rem;
   padding: .48rem 0;

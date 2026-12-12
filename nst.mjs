@@ -1,4 +1,4 @@
-import { text, select, number, section, patient, assessment, plan, line, block, message } from "./tools.mjs";
+import { text, select, number, section, patient, assessment, plan, line, block, message, figoGuide, figoRelay, vitalFields } from "./tools.mjs";
 
 const contexts = [["nst", "Antepartum NST"], ["figo", "Intrapartum CTG (FIGO 2015)"]];
 const signal = [["verified", "Fetal signal verified"], ["uncertain", "Uncertain or poor-quality signal"]];
@@ -23,15 +23,23 @@ export const nstTool = {
       number("duration", "Recording reviewed (minutes)", { min: 1, max: 360, step: "any" }),
       select("signal", "Fetal signal quality", signal),
       text("indication", "Indication / context", { wide: true })),
+    { ...section("TEXTPASS details",
+      select("greeting", "Greeting", ["Good morning", "Good afternoon", "Good evening"], { initial: "Good morning" }),
+      text("tracingTime", "Tracing time", { type: "time" }),
+      text("location", "Ward / room"),
+      select("includeVitals", "Include vital signs?", [["no", "No"], ["yes", "Yes"]], { initial: "no" })), mode: "figo" },
+    { ...section("Vital signs", ...vitalFields()), mode: "figo", when: "relayVitals" },
     section("B · Baseline and V · Variability",
       number("baseline", "Baseline FHR (bpm)", { min: 1, max: 300 }),
-      select("variability", "Baseline variability", variability)),
+      select("variability", "Baseline variability", variability),
+      text("baselineWording", "Baseline wording for TEXTPASS", { placeholder: "e.g. 130s", wide: true, when: "figoRelay" })),
     {
       ...section("A · NST accelerations", number("accelCount", "Qualifying accelerations in one 20-minute window", { wide: true })),
       mode: "nst",
       note: "At 24–31 weeks, count rises that peak at least 10 bpm above baseline and last at least 10 seconds from onset to return. From 32 weeks use 15 bpm and 15 seconds. Enter the highest count in one 20-minute window."
     },
-    { ...section("A · Intrapartum accelerations", select("accelPresent", "Accelerations observed", observations)), mode: "figo" },
+    { ...section("A · Intrapartum accelerations", select("accelPresent", "Accelerations observed", observations),
+      text("accelerationNotes", "Acceleration wording for TEXTPASS", { placeholder: "e.g. as high as 150s", wide: true })), mode: "figo" },
     {
       ...section("D · Decelerations and C · Contractions", select("decel", "Deceleration pattern", decelerations),
         number("longestDecel", "Longest deceleration (seconds)", { min: 1, when: "decelerations" }),
@@ -51,9 +59,10 @@ export const nstTool = {
       when: "figoTiming",
       note: "Under FIGO, decelerations are repetitive when they accompany more than half of contractions."
     },
+    { ...section("IV fluids", text("fluids", "IVF as ordered", { wide: true })), mode: "figo" },
     section("Your assessment and plan", assessment(), plan())
   ],
-  ready: values => Object.entries(values).some(([key, value]) => key !== "context" && value !== ""),
+  ready: values => Object.entries(values).some(([key, value]) => !["context", "greeting", "includeVitals"].includes(key) && value !== ""),
   preview: nstTextpass
 };
 
@@ -64,9 +73,7 @@ const hasDecelerations = value => Boolean(value && !["none", "uncertain"].includ
 const isKnown = value => Boolean(value && value !== "uncertain");
 
 function nstTextpass(v) {
-  const context = v.context === "figo" ? "Intrapartum CTG" : "Antepartum NST";
   const gestation = v.weeks ? `${v.weeks}w${v.days ? " " + v.days + "d" : ""}` : "";
-  const accel = v.context === "figo" ? label(observations, v.accelPresent) : amount(v.accelCount, "qualifying in one 20-min window");
   const varTime = amount(v.variabilityMinutes, "min");
   const varSummary = [label(variability, v.variability), varTime].filter(Boolean).join(" for ");
   const decel = [
@@ -77,11 +84,21 @@ function nstTextpass(v) {
   ].filter(Boolean).join(", ");
   const contractionSummary = [amount(v.contractions, "in 10 min"), v.contractionNotes].filter(Boolean).join(", ");
 
-  return message(context + " TEXTPASS",
+  if (v.context === "figo") {
+    return figoRelay(v, [
+      v.baselineWording || amount(v.baseline, "bpm"),
+      v.variability === "usual" ? "moderate" : label(variability, v.variability).toLowerCase(),
+      v.accelerationNotes || label(observations, v.accelPresent).toLowerCase(),
+      v.decel === "none" ? "none" : decel,
+      contractionSummary
+    ], v.assessment);
+  }
+
+  return message("Antepartum NST TEXTPASS",
     [line("Patient", v.patient), line("Gestational age", gestation), line("Indication / context", v.indication),
       line("Recording reviewed", amount(v.duration, "min")), line("Signal", label(signal, v.signal))].filter(Boolean).join("\n"),
     block("BVADC", line("B · Baseline", amount(v.baseline, "bpm")), line("V · Variability", varSummary),
-      line("A · Accelerations", accel), line("D · Decelerations", decel), line("C · Contractions", contractionSummary)),
+      line("A · Accelerations", amount(v.accelCount, "qualifying in one 20-min window")), line("D · Decelerations", decel), line("C · Contractions", contractionSummary)),
     block("Assessment and plan", line("Assessment", v.assessment), line("Plan", v.plan)));
 }
 
@@ -90,6 +107,8 @@ export function syncNstFields(form) {
   const altered = isAltered(value("variability"));
   const decels = hasDecelerations(value("decel"));
   const conditions = {
+    figoRelay: value("context") === "figo",
+    relayVitals: value("includeVitals") === "yes",
     decelerations: decels,
     alteredVariability: altered,
     wave: value("variability") === "wave",
@@ -195,7 +214,7 @@ function checkFigo(v, reviewed) {
     pathological.push("Repetitive late or prolonged decelerations reached the FIGO duration threshold.");
   }
   if (pathological.length) return {
-    title: "FIGO pathological feature entered", tone: "urgent",
+    title: "FIGO pathological feature entered", tone: "urgent", figoCategory: "Pathological",
     details: [...pathological, "Seek prompt obstetric review according to your local escalation protocol."]
   };
 
@@ -232,11 +251,12 @@ function checkFigo(v, reviewed) {
     v.variability !== "usual" && "Baseline variability outside 5–25 bpm.",
     ["other", "late"].includes(v.repetition) && "Repetitive decelerations entered."
   ].filter(Boolean);
-  if (suspicious.length) return { title: "FIGO suspicious features entered", tone: "review", details: suspicious };
+  if (suspicious.length) return { title: "FIGO suspicious features entered", tone: "review", figoCategory: "Suspicious", details: suspicious };
   const needsReview = ["late", "mixed"].includes(v.decel);
   return {
     title: "FIGO normal features entered",
     tone: needsReview ? "review" : "met",
+    ...(needsReview ? {} : { figoCategory: "Normal" }),
     details: ["The entered baseline, variability, and repetition findings meet the normal criteria in FIGO Table 1.",
       ...(needsReview ? ["Review the timing and significance of the observed decelerations."] : [])]
   };
@@ -263,6 +283,6 @@ export const nstReferences = `<details class="panel nst-reference">
   <p><strong>Intrapartum FIGO.</strong> Normal features include a 110–160 bpm baseline, bandwidth of 5–25 bpm, and no repetitive decelerations. The worksheet checks pathological features using FIGO Table 1 and its duration definitions. Clinical interpretation includes the full tracing and context.</p>
   <ul class="source-list">
     <li><a href="https://pubmed.ncbi.nlm.nih.gov/34011889/" target="_blank" rel="noopener noreferrer">ACOG Practice Bulletin 229 · Antepartum Fetal Surveillance</a></li>
-    <li><a href="https://obgyn.onlinelibrary.wiley.com/doi/full/10.1016/j.ijgo.2015.06.020" target="_blank" rel="noopener noreferrer">FIGO 2015 · Intrapartum cardiotocography</a></li>
+    <li><a href="${figoGuide}" target="_blank" rel="noopener noreferrer">FIGO 2015 · Intrapartum cardiotocography</a></li>
   </ul>
 </details>`;

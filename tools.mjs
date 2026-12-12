@@ -10,7 +10,7 @@ const assessment = () => area("assessment", "Assessment");
 const plan = () => area("plan", "Plan");
 const dob = (id, label, options = {}) => text(id, label, { type: "date", ...options });
 
-export { text, select, number, section, patient, assessment, plan, line, block, message };
+export { text, select, number, section, patient, assessment, plan, line, block, message, boldHeading };
 
 function line(label, value) {
   return value ? `${label}: ${value}` : "";
@@ -86,19 +86,65 @@ const nicu = {
   }
 };
 
+export const figoGuide = "https://repository.uantwerpen.be/docman/irua/75353c/140157.pdf#page=10";
+const baselineRanges = ["Below 110 bpm", "110s", "120s", "130s", "140s", "150s", "160s", "Above 169 bpm"];
+
+export function figoRelay(v, observations, interpretation) {
+  const opening = `${v.greeting || "Good morning"}, docs! Respectfully relaying the latest tracing${v.patient ? " of px " + boldHeading(v.patient) : ""}${v.tracingTime ? " as of " + relayTime(v.tracingTime) : ""}${v.location ? " here at " + v.location : ""}:`;
+  const tracing = ["𝗕", "𝗩", "𝗔", "𝗗", "𝗖"].map((letter, index) => observations[index] ? `${letter} ${observations[index]}` : "")
+    .filter(Boolean).join("\n");
+  const vitals = v.includeVitals === "yes" ? relayVitals(v) : "";
+  return message(opening, tracing, block("𝗩𝗦:", vitals), block("𝗜𝗩𝗙:", v.fluids),
+    block("𝗔𝘀𝘀𝗲𝘀𝘀𝗺𝗲𝗻𝘁:", interpretation), block("𝗣𝗹𝗮𝗻:", v.plan), "Thank you Docs!");
+}
+
 const ctg = {
   id: "ctg", title: "CTG / NST Tracking", icon: "∿",
-  summary: "Summarize fetal tracing observations, supportive care and your plan.",
+  summary: "Send a quick BVADC and FIGO TEXTPASS with optional vital signs.",
   sections: [
-    section("Patient and tracing", patient(), text("location", "Ward / room"), text("tracingTime", "Tracing time", { type: "time" }),
+    section("Patient and tracing",
+      select("messageType", "Message type", [["quick", "Quick BVADC + FIGO"], ["detailed", "Detailed CTG / NST relay"]], { initial: "quick", wide: true }),
+      patient(), text("location", "Ward / room"), text("tracingTime", "Tracing time", { type: "time" })),
+    { ...section("BVADC",
+      select("quickBaseline", "B · Baseline range", baselineRanges),
+      number("exactBaseline", "B · Exact baseline (overrides range)", { min: 1, max: 300, placeholder: "bpm, optional" }),
+      select("quickVariability", "V · Variability", [["moderate", "Moderate (5–25 bpm)"], ["reduced", "Reduced (below 5 bpm)"],
+        ["increased", "Increased (above 25 bpm)"], ["absent", "Absent"], ["sinusoidal-appearing", "Sinusoidal-appearing"], ["uncertain", "Uncertain"]]),
+      select("quickAccelerations", "A · Accelerations", [["none", "None observed"], ["present", "Present"],
+        ...["140s", "150s", "160s", "170s", "180s"].map(peak => [`as high as ${peak}`, `As high as ${peak}`])]),
+      select("quickDecelerations", "D · Decelerations", [["none", "None observed"], ["early", "Early"], ["variable", "Variable"],
+        ["late", "Late"], ["prolonged", "Prolonged"], ["mixed", "Mixed"], ["uncertain", "Uncertain"]]),
+      select("contractionStrength", "C · Observed contraction strength", ["Mild", "Moderate", "Strong"]),
+      select("contractionTiming", "C · Contraction timing", ["every 2–3 minutes", "every 3–5 minutes", "every 5–9 minutes", "irregular", "none observed"]),
+      text("contractionWording", "C · Custom contraction wording", { wide: true, placeholder: "e.g. Strong, every 5–9 minutes" })), mode: "quick" },
+    {
+      ...section("FIGO and relay options",
+        select("figo", "Reviewed FIGO classification", ["FIGO Normal", "FIGO Suspicious", "FIGO Pathological", "FIGO review pending"], { wide: true }),
+        select("includeVitals", "Include vital signs?", [["no", "No"], ["yes", "Yes"]], { initial: "no" }),
+        select("greeting", "Greeting", ["Good morning", "Good afternoon", "Good evening"], { initial: "Good morning" })),
+      mode: "quick",
+      note: 'Choose the category you confirmed on the tracing. <a href="./#tool=nst_interpreter&mode=figo" target="_blank" rel="noopener">Check FIGO criteria</a>',
+      help: [
+        ["Normal", "Baseline 110–160 bpm, variability 5–25 bpm, and no repetitive decelerations."],
+        ["Suspicious", "At least one normal feature is missing and no pathological feature is present."],
+        ["Pathological", "At least one pathological feature, such as a baseline below 100 bpm or a single prolonged deceleration over 5 minutes. Use Table 1 and the detailed criteria for variability and repetitive decelerations."],
+        ["Reference", `<a href="${figoGuide}" target="_blank" rel="noopener">FIGO consensus guideline, Table 1</a>`]
+      ]
+    },
+    { ...section("Tracing observations",
       number("baseline", "Baseline FHR (bpm)"), select("variability", "Variability", ["Absent", "Minimal", "Moderate", "Marked", "Indeterminate"]),
-      text("accelerations", "Accelerations"), text("decelerations", "Decelerations"), area("contractions", "Contraction pattern")),
-    section("Supportive care", text("fluids", "IV fluids / mainline"), text("sidedrip", "Sidedrip"), text("oxygen", "Oxygen support"),
-      text("bp", "BP (mmHg)"), number("pulse", "Pulse (bpm)"), number("rr", "Respiratory rate (/min)"),
-      number("temp", "Temperature (°C)", { step: ".1" }), number("spo2", "SpO₂ (%)", { max: 100 })),
+      text("accelerations", "Accelerations"), text("decelerations", "Decelerations"), area("contractions", "Contraction pattern")), mode: "detailed" },
+    { ...section("Sidedrip", text("sidedrip", "Sidedrip")), mode: "detailed" },
+    { ...section("Vital signs", ...vitalFields()), when: "ctgVitals" },
+    section("IV fluids", text("fluids", "IVF as ordered", { wide: true })),
     section("Assessment and plan", assessment(), plan())
   ],
-  preview: values => message("CTG / NST relay", patientDetails(values),
+  ready: values => Object.entries(values).some(([key, value]) => !["messageType", "greeting", "includeVitals"].includes(key) && value),
+  preview: values => values.messageType === "quick" ? figoRelay(values, [
+    values.exactBaseline ? values.exactBaseline + " bpm" : values.quickBaseline,
+    values.quickVariability, values.quickAccelerations, values.quickDecelerations,
+    values.contractionWording || [values.contractionStrength, values.contractionTiming].filter(Boolean).join(", ")
+  ], [values.figo, values.assessment].filter(Boolean).join("\n")) : message("CTG / NST relay", patientDetails(values),
     block("Tracing", line("Time", values.tracingTime), line("Baseline FHR (bpm)", values.baseline), line("Variability", values.variability),
       line("Accelerations", values.accelerations), line("Decelerations", values.decelerations), line("Contractions", values.contractions)),
     block("Supportive care and vitals", line("IV fluids", values.fluids), line("Sidedrip", values.sidedrip), line("Oxygen support", values.oxygen),
@@ -113,13 +159,68 @@ function clockAt(minutes) {
   return minutes >= 1440 ? timestamp + " (next day)" : timestamp;
 }
 
+export function relayTime(value, compact = false) {
+  if (!value) return "";
+  const [hours, minutes] = value.split(":").map(Number);
+  const formatted = clockAt(hours * 60 + minutes);
+  return compact ? formatted.replace(" ", "") : formatted;
+}
+
+export function vitalFields() {
+  return [
+    text("bp", "BP (mmHg)", { placeholder: "e.g. 120/80" }),
+    number("temp", "Temperature (°C)", { step: ".1" }),
+    number("pulse", "Pulse (bpm)"), number("rr", "Respiratory rate (/min)"),
+    number("spo2", "SpO₂ (%)", { max: 100, step: "any" }),
+    text("oxygen", "Oxygen support", { placeholder: "e.g. 2 LPM via NC" })
+  ];
+}
+
+export function relayVitals(v) {
+  const oxygen = [v.spo2 ? v.spo2 + "%" : "", v.oxygen].filter(Boolean).join(" at ");
+  return [["BP", v.bp], ["T", v.temp], ["P", v.pulse], ["R", v.rr], ["O", oxygen]]
+    .filter(([, value]) => value).map(([label, value]) => `${label} ${value}`).join("\n");
+}
+
+const postopFindings = [
+  ["headache", "Headache", "headache"],
+  ["nausea", "Nausea/vomiting", "nausea/vomiting"],
+  ["breathlessness", "DOB/SOB", "DOB/SOB"],
+  ["bleeding", "Active vaginal bleeding", "active vaginal bleeding"],
+  ["uterus", "Well contracted uterus", "well contracted uterus"],
+  ["pain", "Post-op site pain", "post op site pain"]
+];
+
+function postopRelay(v) {
+  const opening = `Respectfully sending the latest VS${v.patient ? " of px " + v.patient : ""}${v.location ? " here at " + v.location : ""}${v.relayTime ? " as of " + relayTime(v.relayTime, true) : ""}`;
+  const findings = postopFindings.filter(([id]) => v[id] === "+" || v[id] === "-")
+    .map(([id, , label]) => `(${v[id]}) ${label}`).join("\n");
+  return message(opening, [v.patient, v.procedure].filter(Boolean).join("\n"),
+    [relayVitals(v), line("UO", v.urine)].filter(Boolean).join("\n"), findings, line("IVF", v.fluids), "Thank you, docs!");
+}
+
 const postpartum = {
   id: "postpartum_monitoring", title: "Postpartum Monitoring", icon: "◷",
-  summary: "Create a two-hour vital signs sheet in 15-minute intervals.",
-  sections: [section("Monitoring details", patient(), text("start", "Start time", { type: "time", initial: "now" }),
-    text("location", "Ward / room"), area("note", "Monitoring notes"))],
-  ready: values => Boolean(values.start),
+  summary: "Send a post-op vital signs TEXTPASS or create a timed postpartum monitoring sheet.",
+  sections: [
+    section("Monitoring details",
+      select("messageType", "Message type", [["postop", "Post-op TEXTPASS"], ["sheet", "15-minute monitoring sheet"]], { initial: "postop", wide: true }),
+      patient(), text("location", "Ward / room")),
+    { ...section("Post-op status", text("relayTime", "Vital signs time", { type: "time" }),
+      text("procedure", "Post-op status", { placeholder: "e.g. s/p CS" })), mode: "postop" },
+    { ...section("Vital signs and urine output", ...vitalFields(),
+      text("urine", "Urine output", { placeholder: "Include the unit", wide: true })), mode: "postop" },
+    { ...section("Post-op findings", ...postopFindings.map(([id, label]) =>
+      select(id, label, [["-", "Absent (−)"], ["+", "Present (+)"]]))), mode: "postop" },
+    { ...section("IV fluids", area("fluids", "IVF as ordered")), mode: "postop" },
+    { ...section("Timed sheet", text("start", "Start time", { type: "time", initial: "now" }),
+      area("note", "Monitoring notes")), mode: "sheet" }
+  ],
+  ready: values => values.messageType === "postop"
+    ? Object.entries(values).some(([key, value]) => key !== "messageType" && value)
+    : Boolean(values.start),
   preview: values => {
+    if (values.messageType === "postop") return postopRelay(values);
     const [hours, minutes] = values.start.split(":").map(Number);
     const firstMinute = hours * 60 + minutes;
     const entries = Array.from({ length: 9 }, (_, index) => {
