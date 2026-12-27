@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ward VS Textpass</title>
+<style>
+*{box-sizing:border-box}body{margin:20px auto 40px;max-width:620px;padding:0 14px;background:#f7f5ef;color:#213e39;font:15px system-ui}h1{font:36px Georgia;margin:4px 0 14px}small,label,h3{font:bold 12px system-ui;color:#516b64}h3,small{letter-spacing:1px}h3{margin:12px 0 6px}section{background:white;border:1px solid #dedfd8;border-radius:18px;padding:14px;margin:12px 0}.row{display:flex;gap:7px;align-items:center}.row>*{flex:1;min-width:0}button,input,textarea,select{font:16px system-ui;border:1px solid #d6ded9;border-radius:10px;padding:10px 6px;width:100%;color:inherit;background:#fff;margin:4px 0}button{font-size:14px;font-weight:600;cursor:pointer}.main,.active{background:#176554;color:white;border-color:#176554}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.grid button{margin:0;min-height:42px;overflow:hidden;padding:4px 1px}.grid span{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.done{background:#d7eee5}.vac{background:#edece6;color:#64716b}.grid .selected{outline:2px solid #176554;outline-offset:0}p{font-size:13px;color:#526760;margin:7px 0}b{float:right}#preview{font-size:14px;line-height:1.5;background:#fafaf7}#count{color:#176554}summary{cursor:pointer;font-weight:600}#editor{scroll-margin-top:10px}#name{text-transform:uppercase}
+</style>
+<small>OB–GYN &nbsp; / &nbsp; WARD DUTY</small><h1>Ward VS Textpass</h1>
+<div class=row id=times><button>8 PM</button><button>12 AM</button><button>4 AM</button><button>8 AM</button></div>
+<div class=row><label>As of<input type=time id=time value="20:00"></label><label>Greeting<select id=greet><option>Good evening</option><option>Good morning</option><option>Good afternoon</option></select></label></div>
+<section><b id=count></b><strong>Bed map</strong><p>Tap a bed to chart. A dash means unchecked.</p><div id=map></div><button id=extra>＋ Add peripheral</button></section>
+<section id=editor>
+<div class=row><strong id=title></strong><select id=icon aria-label="Patient type"><option value="☀️">☀️ OB</option><option value="🌺">🌺 Gyne</option><option value="🔆">🔆 OB</option></select></div>
+<input id=loc placeholder="Location, e.g. OPD 303" aria-label="Peripheral location">
+<input id=name placeholder=Surname aria-label=Surname autocomplete=off>
+<div class=row><label>BP<input id=bp placeholder="sys/dia"></label><label>Temp °C<input id=temp inputmode=decimal></label><label>HR<input id=hr inputmode=numeric></label><label>RR<input id=rr inputmode=numeric></label><label>SpO₂ %<input id=o2 inputmode=numeric></label></div>
+<label>Status<input id=status placeholder="e.g. Breastfeeding or LR"></label>
+<label>IVF / sidedrip<textarea id=iv rows=2 placeholder="One line per infusion"></textarea></label>
+<label>FHB / other notes<textarea id=notes rows=2 placeholder="Include labels, e.g. FHB: 140s RLQ"></textarea></label>
+<div class=row><button id=vacant>Vacant</button><button id=next class=main>Next bed →</button></div>
+<p>Edits appear immediately. Blank fields are omitted.</p>
+</section>
+<button id=bulk>Mark unchecked beds vacant</button>
+<section id=result><strong>Textpass preview</strong><p id=warning></p><textarea readonly rows=12 id=preview></textarea><button id=copy class=main>Copy textpass</button></section>
+<p>Only in this tab. Refreshing or closing clears entries. Copy before starting another round.</p>
+<div class=row><button id=round>Next round</button><button id=reset>Clear all</button></div>
+<script src="app.js"></script></html>
