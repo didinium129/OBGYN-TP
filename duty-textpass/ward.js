@@ -60,5 +60,5 @@ beds=beds.map(({name,loc,icon})=>({name,loc,icon}));let t=$('time').value
 setTime(t?String((parseInt(t)+4)%24).padStart(2,'0')+t.slice(2):'');select(1,false);window.scrollTo(0,0)}
 $('reset').onclick=()=>{if(confirm('Erase the entire census and readings?')){beds=fresh();select(1,false);window.scrollTo(0,0)}}
 select(1,false)
-function snapshot(){return {beds,time:$('time').value,greeting:$('greet').selectedIndex}}
-function restore(s){beds=s.beds;$('time').value=s.time;$('greet').selectedIndex=s.greeting;select(1,false)}
+function snapshot(){return {beds,selected:i,time:$('time').value,greeting:$('greet').selectedIndex}}
+function restore(s){beds=s.beds;$('time').value=s.time;$('greet').selectedIndex=s.greeting;select(beds[s.selected]?s.selected:1,false)}
