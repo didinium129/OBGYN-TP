@@ -1,7 +1,7 @@
 'use strict'
 const base='https://ibbakrgszizfqfrkmbkc.supabase.co',key='sb_publishable_Bb8HKgY3Og_3oLQ8nVvKoQ_yCG__6_a'
 const el=id=>document.getElementById(id), modes=['er','ward']
-const cloudEnabled=false
+let cloudEnabled=false
 let session,refreshing,renewTimer,states=[],closing=false
 async function request(path,payload,token){
  const headers={apikey:key,'Content-Type':'application/json'}
@@ -106,6 +106,11 @@ const dirty=()=>states.some(s=>s.busy||s.data()!==s.last)
 window.onbeforeunload=e=>{if(!closing&&dirty()){e.preventDefault();e.returnValue=true}}
 el('logout').onclick=async()=>{
  if(!session){
+ let offline=false
+ el('logout').disabled=true
+ try{cloudEnabled=(await request('/rest/v1/rpc/ob_duty_available',{}))===true}catch{cloudEnabled=false;offline=true}
+ el('logout').disabled=false
+ el('login').querySelector('p').textContent=offline?'Cannot reach Supabase. Return to the forms and try again later.':cloudEnabled?'Sign in with an authorized email.':'Cloud saving is off. No account is authorized. Your entries stay in this tab.'
  el('bar').hidden=el('forms').hidden=true;el('login').hidden=false
  el('login').querySelectorAll('label').forEach(l=>l.hidden=!cloudEnabled);el('signin').hidden=!cloudEnabled;el('register').hidden=!cloudEnabled
  el('signin').disabled=!cloudEnabled||dirty()
