@@ -1,7 +1,7 @@
 # Duty Textpass
 
-[Open ER](https://didinium129.github.io/OBGYN-TP/#er) · [Open Ward](https://didinium129.github.io/OBGYN-TP/#ward)
+[ER](https://didinium129.github.io/OBGYN-TP/#er) · [Ward](https://didinium129.github.io/OBGYN-TP/#ward)
 
-The public page keeps both forms mounted while switching tabs. Local entries disappear when the page closes or reloads. The private cloud link opens the corresponding authenticated workspace separately. Choose it before typing to use cross-device drafts. No entries are copied between modes.
+Both forms remain mounted during tab switches. In tab-only mode no draft is transmitted. Copy before closing or refreshing. Supabase access is restricted to explicitly authorized verified accounts. The initial allowlist is empty. The public browser key cannot grant access to drafts.
 
-Edit the forms in duty-textpass/. Run `node build.mjs` to generate dist. Only the public shell, forms, manifest, icons and service worker retirement script are packaged. The private worker requires separate authenticated hosting. Never commit records or credentials.
+Run node build.mjs to generate dist. Edit the forms in duty-textpass and authentication and sync in cloud.js. The old worker is not used by this build. Never commit records, credentials or allowed addresses.
