@@ -3,7 +3,7 @@ const blank=i=>({icon:i<12||i>24?'🔆':'☀️'}),fresh=()=>Array.from({length:
 let waiting=[],origin=''
 $('icon').add(new Option('🔅 OB','🔅'))
 const panel=document.createElement('section')
-panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><p id="feedback" role="status"></p><div id="queue"></div>'
+panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><details><summary>Paste JSON instead</summary><textarea id="jsonText" rows="4" autocomplete="off" spellcheck="false" aria-label="Ward JSON"></textarea><button id="pasteBoard">Merge pasted JSON</button></details><p id="feedback" role="status"></p><div id="queue"></div>'
 $('times').before(panel)
 const ref=document.createElement('p')
 ref.style.cssText='white-space:pre-line;background:#fff5db;border-radius:10px;padding:10px'
@@ -41,10 +41,28 @@ $('boardFile').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return
  e.target.value=''
+ let raw
  try{
- if(file.size>100000)throw Error()
- const d=JSON.parse(await file.text())
- if(!['ward-board-1','ward-board-2'].includes(d.format)||typeof d.date!=='string'||!Array.isArray(d.active)||!Array.isArray(d.waiting)||!d.active.length)throw Error()
+ raw=await file.text()
+ }catch{
+ $('feedback').textContent='Cannot read this file. Download it to your device or use Paste JSON instead.'
+ return
+ }
+ mergeText(raw)
+}
+$('pasteBoard').onclick=()=>{if(mergeText($('jsonText').value))$('jsonText').value=''}
+function mergeText(raw){
+ let d
+ try{d=JSON.parse(raw.trim())}catch{
+ $('feedback').textContent='This is not valid JSON. Choose the downloaded .json file or paste the complete JSON text.'
+ return
+ }
+ try{
+ if(!d||!['ward-board-1','ward-board-2'].includes(d.format)){
+ $('feedback').textContent='Unrecognized board format. Choose a Ward JSON file.'
+ return
+ }
+ if(typeof d.date!=='string'||!Array.isArray(d.active)||!Array.isArray(d.waiting)||!d.active.length)throw Error()
  const next=fresh()
  for(const x of [...d.active,...d.waiting])if(!x||typeof x.name!=='string'||Object.values(x).some(v=>!['string','number'].includes(typeof v)))throw Error()
  for(const x of d.active){
@@ -81,7 +99,8 @@ $('boardFile').onchange=async e=>{
  select(empty?d.active[0].bed:i,false)
  $('feedback').textContent='Merged. Previous entries kept. Review the census before copying.'+warning
   $('time').dispatchEvent(new Event('input',{bubbles:true}))
- }catch{$('feedback').textContent='Unable to load this ward board. Check the JSON file.'}
+ return true
+ }catch(err){$('feedback').textContent='Could not merge board. '+(err.message||'Check bed numbers, names and incoming entries.')}
 }
 let beds=fresh(),i=1
 function select(j,scroll=true){
