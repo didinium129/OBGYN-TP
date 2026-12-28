@@ -3,7 +3,7 @@ const blank=i=>({icon:i<12||i>24?'🔆':'☀️'}),fresh=()=>Array.from({length:
 let waiting=[],origin=''
 $('icon').add(new Option('🔅 OB','🔅'))
 const panel=document.createElement('section')
-panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Import ward board<input type="file" id="boardFile" accept=".json,application/json"></label><p id="feedback" role="status"></p><div id="queue"></div>'
+panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><p id="feedback" role="status"></p><div id="queue"></div>'
 $('times').before(panel)
 const ref=document.createElement('p')
 ref.style.cssText='white-space:pre-line;background:#fff5db;border-radius:10px;padding:10px'
@@ -19,7 +19,7 @@ function drawQueue(){
  $('queue').append(head)
  for(const item of list){
  const row=document.createElement('div'),label=document.createElement('p'),go=document.createElement('button')
- label.textContent=[item.name,item.hint,item.base].filter(Boolean).join(' · ')
+ label.textContent=[item.name,item.loc,item.hint,item.base].filter(Boolean).join(' · ')
  go.textContent='Assign bed or location'
  go.onclick=()=>{
  const name=prompt('Confirm the surname before assigning',item.name)?.trim()
@@ -44,7 +44,7 @@ $('boardFile').onchange=async e=>{
  try{
  if(file.size>100000)throw Error()
  const d=JSON.parse(await file.text())
- if(d.format!=='ward-board-1'||typeof d.date!=='string'||!Array.isArray(d.active)||!Array.isArray(d.waiting)||!d.active.length)throw Error()
+ if(!['ward-board-1','ward-board-2'].includes(d.format)||typeof d.date!=='string'||!Array.isArray(d.active)||!Array.isArray(d.waiting)||!d.active.length)throw Error()
  const next=fresh()
  for(const x of [...d.active,...d.waiting])if(!x||typeof x.name!=='string'||Object.values(x).some(v=>!['string','number'].includes(typeof v)))throw Error()
  for(const x of d.active){
@@ -52,11 +52,35 @@ $('boardFile').onchange=async e=>{
  next[x.bed]={name:x.name,icon:x.bed<=7?'🌺':'🔅',base:x.base}
  }
  if(d.waiting.some(x=>!['Incoming','Reference'].includes(x.group)))throw Error()
- if(!confirm('Load '+d.date+' with '+d.active.length+' occupied beds? This replaces the current ward draft and readings.'))return
- beds=next;waiting=d.waiting;origin=d.date
- $('time').value='';select(d.active[0].bed,false)
- $('feedback').textContent='Board loaded. Choose the round time and enter fresh observations.'
- $('time').dispatchEvent(new Event('input',{bubbles:true}))
+ const key=x=>(x.name||'').trim().toUpperCase()
+ const append=(a,b)=>[...new Set([...(a||'').split('\n'),b].filter(Boolean))].join('\n')
+ const merged=beds.map(b=>({...b})),queue=waiting.map(x=>({...x})),skip=[]
+ const empty=!beds.some(filled)&&!waiting.length
+ for(const x of d.active){
+ const old=merged[x.bed]
+ if(key(old)&&key(old)===key(x)){
+ old.base=append(old.base,x.base)
+ }else if(filled(old)||merged.some(b=>key(b)===key(x))||queue.some(b=>key(b)===key(x))){
+ skip.push(x.bed+' – '+x.name)
+ }else merged[x.bed]=next[x.bed]
+ }
+ for(const x of d.waiting){
+ if(!key(x)||merged.some(b=>key(b)===key(x)))continue
+ const old=queue.find(b=>key(b)===key(x)&&b.group===x.group)
+ if(!old)queue.push(x)
+ else{
+ old.base=append(old.base,x.base)
+ if(!old.loc&&x.loc)old.loc=x.loc
+ if(!old.hint&&x.hint)old.hint=x.hint
+ }
+ }
+ const warning=skip.length?' Skipped conflicts: '+skip.join(', ')+'.':''
+ if(!confirm('Merge '+d.date+'? Current entries stay in place.'+warning))return
+ beds=merged;waiting=queue;origin=d.date
+ if(empty)$('time').value=''
+ select(empty?d.active[0].bed:i,false)
+ $('feedback').textContent='Merged. Previous entries kept. Review the census before copying.'+warning
+  $('time').dispatchEvent(new Event('input',{bubbles:true}))
  }catch{$('feedback').textContent='Unable to load this ward board. Check the JSON file.'}
 }
 let beds=fresh(),i=1
@@ -123,8 +147,15 @@ beds[i]={icon:beds[i].icon,vac:true};select(Math.min(i+1,beds.length-1))}
 $('bulk').onclick=()=>{let ids=beds.map((r,j)=>j&&j<=24&&!r.vac&&!filled(r)?j:null).filter(Boolean)
 if(confirm('Confirm these beds are vacant: '+ids.join(', ')+'?')){ids.forEach(j=>beds[j].vac=true);render()}}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('preview').value);$('copy').textContent='Copied ✓'}catch{$('preview').focus();$('preview').select();$('copy').textContent='Copy selected text manually'}}
-$('round').onclick=()=>{if(!confirm('Keep names, locations and icons only? All observations and vacancy checks will clear.'))return
-beds=beds.map(({name,loc,icon,base})=>({name,loc,icon,base}));let t=$('time').value
+$('round').onclick=()=>{if(!confirm('Save this round as reference and start with blank observations?'))return
+let t=$('time').value
+beds=beds.map(r=>{
+ const {name,loc,icon,vac}=r
+ const labels=['BP','T','HR','RR','SpO₂','Status','IVF','Notes']
+ const values=fields.slice(2).map((f,k)=>r[f]?labels[k]+' '+r[f]:'').filter(Boolean)
+ const entry=values.length?'Previous round · '+(t||'time unset')+' · '+values.join(' · '):''
+ return {name,loc,icon,vac,base:[entry,r.base].filter(Boolean).join('\n')}
+})
 setTime(t?String((parseInt(t)+4)%24).padStart(2,'0')+t.slice(2):'');select(1,false);window.scrollTo(0,0)}
 $('reset').onclick=()=>{if(confirm('Erase the entire census and readings?')){waiting=[];origin="";beds=fresh();select(1,false);window.scrollTo(0,0)}}
 select(1,false)
