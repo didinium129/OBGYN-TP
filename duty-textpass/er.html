@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ER Textpass</title>
+<style>
+*{box-sizing:border-box}body{margin:24px auto;padding:0 15px;max-width:540px;background:#f6f4ef;color:#283834;font:15px system-ui}h1{font: bold 34px Georgia;margin:6px 0 16px}small,label{font:bold 12px system-ui;color:#526d65}section{background:white;border:1px solid #dedfd8;border-radius:18px;padding:16px;margin:12px 0}div{display:flex;gap:8px;align-items:center}div>*{flex:1;min-width:0}button,input,select,textarea{font:16px system-ui;color:inherit;background:#fafaf7;border:1px solid #d8ded9;border-radius:10px;padding:10px;width:100%;margin:4px 0 8px}button{cursor:pointer;font-weight:600}button.primary{background:#176554;color:white;border:none;padding:13px}textarea{resize:vertical}article{border-top:1px solid #ddd;padding-top:10px;overflow-wrap:anywhere}article button{font-size:14px}p{font-size:13px;color:#566b64}b{float:right}#out{font-size:14px;line-height:1.5}
+</style>
+<small>OB–GYN &nbsp; / &nbsp; EMERGENCY ROOM</small><h1>ER Textpass</h1>
+<div><label>Shift start<input id=day type=date required></label><label>Shift<select id=shift><option>PM</option><option>AM</option></select></label></div>
+<section><form id=f autocomplete=off>
+<label>Category<select id=cat></select></label>
+<input hidden id=dept placeholder="Referring service, e.g. IM">
+<input id=patient placeholder="Surname, first name" required>
+<input id=age placeholder="Age / status, e.g. 31/M or 56/F/S" required>
+<textarea id=dx rows=3 required placeholder="G/P (TPAL), diagnosis and other findings"></textarea>
+<button class=primary id=add>＋ Add patient</button><button type=button hidden id=cancel>Cancel edit</button>
+</form><main id=list></main></section>
+<p>Entries stay in this tab. Copy before refreshing or closing.</p>
+<section><b id=count></b><strong>Textpass preview</strong>
+<textarea readonly rows=9 id=out></textarea>
+<button class=primary id=copy>Copy textpass</button><button id=clearAll>Clear shift</button></section>
+<script src="er.js"></script>

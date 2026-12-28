@@ -1,76 +1,42 @@
 <!doctype html>
-<html lang="en" data-ward-app>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#15182f">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="OB-GYN rotation tools for ward handoffs, postpartum monitoring, pregnancy dating and IV fluid calculations.">
-  <title>OB Ward Templates</title>
-  <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
-  <link rel="apple-touch-icon" href="./assets/ward-app-192.png">
-  <link rel="icon" href="./assets/ward-app-192.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
-  <script type="module" src="./offline.mjs"></script>
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="app-shell">
-    <header class="site-header">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">OB</span><span>Ward Templates</span></a>
-      <form class="site-search" role="search" aria-label="Ward tools" action="./">
-        <label class="visually-hidden" for="site-search">Search ward tools</label>
-        <input id="site-search" type="search" placeholder="Search tools or templates…" autocomplete="off" enterkeyhint="search">
-        <button type="button" class="search-shortcut" data-find-open aria-label="Find a tool"><kbd data-find-key></kbd></button>
-        <button type="submit" aria-label="Search"><span class="icon icon-search" aria-hidden="true"></span></button>
-      </form>
-      <a class="header-library" href="./#library"><span class="icon icon-grid" aria-hidden="true"></span><span>Tool library</span></a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar-navigation"><span class="icon icon-menu" aria-hidden="true"></span><span>Menu</span></button>
-    </header>
-    <div class="layout">
-      <aside class="sidebar">
-        <nav id="sidebar-navigation" class="sidebar-navigation" aria-label="Ward tools"></nav>
-      </aside>
-      <div class="workspace">
-        <main id="main" class="main" tabindex="-1">
-          <noscript>This site needs JavaScript to open the templates and run the calculators.</noscript>
-        </main>
-        <footer class="footer">OB Ward Templates <span>For supervised ward rotation use</span></footer>
-      </div>
-    </div>
-  </div>
-  <dialog class="panel finder-dialog" id="tool-finder" aria-labelledby="finder-title">
-    <header class="finder-header">
-      <h2 id="finder-title">Find a tool</h2>
-      <form method="dialog"><button type="submit" class="icon-button close-finder" aria-label="Close tool finder">×</button></form>
-    </header>
-    <form class="finder-search" role="search" aria-label="Tool finder">
-      <label class="visually-hidden" for="finder-query">Find tools</label>
-      <span class="icon icon-search" aria-hidden="true"></span>
-      <input id="finder-query" type="search" placeholder="Search by name or task…" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus>
-    </form>
-    <p class="finder-status" id="finder-status" role="status"></p>
-    <ul class="finder-results" id="finder-results" aria-label="Matching tools"></ul>
-    <div class="finder-keys">
-      <span><kbd>↑</kbd><kbd>↓</kbd> Move</span>
-      <span><kbd>Enter</kbd> Open</span>
-      <span><kbd>Esc</kbd> Close</span>
-    </div>
-  </dialog>
-  <p class="visually-hidden" id="pin-status" role="status"></p>
-  <dialog class="panel offline-dialog" id="offline-dialog" aria-labelledby="offline-title">
-    <h2 id="offline-title">Use on your phone offline</h2>
-    <p id="offline-status" role="status">Preparing offline access…</p>
-    <dl>
-      <dt>iPhone</dt><dd>In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown.</dd>
-      <dt>Android</dt><dd>In Chrome, open the menu and choose Install app or Add to Home screen.</dd>
-    </dl>
-    <p>Open the Home Screen icon once while online and wait for <strong>Offline ready</strong>. App files are saved on this device. Worksheet entries and recordings stay in the open page.</p>
-    <div class="actions">
-      <button type="button" class="button" id="offline-retry" hidden>Try again</button>
-      <form method="dialog"><button class="button primary" autofocus>Done</button></form>
-    </div>
-  </dialog>
-</body>
-</html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#176554"><title>Duty Textpass • ER & Ward</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+body{margin:0;background:#f7f5ef;color:#213e39;font:15px system-ui}
+header{max-width:620px;margin:auto;padding:10px 14px 0}nav{display:flex;align-items:center;gap:6px}button,a{color:#176554;font:600 14px system-ui;padding:11px 15px;border:0;border-radius:12px;cursor:pointer;background:transparent}
+a{margin-left:auto;padding-right:0}button[aria-pressed=true]{background:#176554;color:white}
+p{font-size:13px;line-height:1.45;margin:8px 0;color:#526760}
+iframe{width:100%;border:0;display:block;height:80vh}iframe[hidden]{display:none}
+</style>
+<header><nav aria-label="Duty Textpass"><button id="er" aria-pressed="true">ER</button><button id="ward" aria-pressed="false">Ward</button><a id="cloud" target="_blank" rel="noopener noreferrer" href="https://duty-textpass-dd26.sana129129.chatgpt.site/er">Private cloud ↗</a></nav>
+<p id="hint">Drafts stay in this tab. For cross-device saving, open Private cloud before entering data. Entries do not transfer.</p>
+</header>
+<iframe title="ER admissions" src="./duty-textpass/er.html" allow="clipboard-write"></iframe>
+<iframe title="Ward vital signs" src="./duty-textpass/ward.html" allow="clipboard-write" hidden></iframe>
+<script>
+const framesList=document.querySelectorAll('iframe')
+function switchForm(){
+ const ward=location.hash==='#ward'
+ ;['er','ward'].forEach((id,i)=>{
+ const active=Boolean(i)===ward
+ document.getElementById(id).setAttribute('aria-pressed',String(active))
+ framesList[i].hidden=!active
+ document.getElementById(id).onclick=()=>location.hash=id
+ })
+ document.getElementById('cloud').href='https://duty-textpass-dd26.sana129129.chatgpt.site/'+(ward?'ward':'er')
+}
+window.onhashchange=switchForm
+switchForm()
+let dirty=false
+for(const frame of framesList){
+ function attach(){
+ const doc=frame.contentDocument
+ if(!doc?.body)return
+ doc.addEventListener('input',()=>dirty=true)
+ doc.body.style.marginTop='5px'
+ }
+ frame.onload=attach
+ attach()
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+</script></html>

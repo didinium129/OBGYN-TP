@@ -1,0 +1,1 @@
+dist/\n.openai/\n.env*\n*.sqlite*\n
