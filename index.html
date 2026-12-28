@@ -8,35 +8,23 @@ a{margin-left:auto;padding-right:0}button[aria-pressed=true]{background:#176554;
 p{font-size:13px;line-height:1.45;margin:8px 0;color:#526760}
 iframe{width:100%;border:0;display:block;height:80vh}iframe[hidden]{display:none}
 </style>
-<header><nav aria-label="Duty Textpass"><button id="er" aria-pressed="true">ER</button><button id="ward" aria-pressed="false">Ward</button><a id="cloud" target="_blank" rel="noopener noreferrer" href="https://duty-textpass-dd26.sana129129.chatgpt.site/er">Private cloud ↗</a></nav>
-<p id="hint">Drafts stay in this tab. For cross-device saving, open Private cloud before entering data. Entries do not transfer.</p>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}#login{margin:9vh auto 0;padding:25px;max-width:420px;background:white;border-radius:20px;border:1px solid #dedfd8}h1{font:34px Georgia;margin:12px 0}input{display:block;border:1px solid #cbd7d0;padding:13px;width:100%;border-radius:10px;margin:6px 0 16px;font:16px system-ui}label,small{font:bold 12px system-ui;color:#516b64}#login button{width:100%;margin-top:6px}#signin{background:#176554;color:white}#logout{margin-left:auto}#msg,#status{white-space:pre-line;font-size:14px}#msg{color:#943e14}#retry{padding:6px}button:disabled{opacity:.6}iframe{height:calc(100dvh - 105px)}
+</style>
+<header>
+<form id="login" hidden>
+<small>OB–GYN &nbsp; / &nbsp; PRIVATE WORKSPACE</small>
+<h1>Duty Textpass</h1>
+<p>Supabase is connected. Cloud saving is off until an account is authorized. Your entries stay in this tab.</p>
+<label>Email<input id="email" type="email" autocomplete="username" required></label>
+<label>Password<input id="pass" type="password" autocomplete="current-password" required></label>
+<button id="signin">Sign in</button>
+<button id="register" type="button" hidden>First time? Create account</button><button type="button" id="back">Return to forms</button>
+<p id="msg" role="alert"></p>
+<p>Use only information approved for cloud storage by your institution.</p>
+</form>
+<div id="bar" hidden><nav aria-label="Duty Textpass"><button id="er">ER</button><button id="ward">Ward</button><button id="logout">Cloud access</button></nav>
+<span id="status" role="status"></span> <button id="retry" hidden>Retry</button></div>
 </header>
-<iframe title="ER admissions" src="./duty-textpass/er.html" allow="clipboard-write"></iframe>
-<iframe title="Ward vital signs" src="./duty-textpass/ward.html" allow="clipboard-write" hidden></iframe>
-<script>
-const framesList=document.querySelectorAll('iframe')
-function switchForm(){
- const ward=location.hash==='#ward'
- ;['er','ward'].forEach((id,i)=>{
- const active=Boolean(i)===ward
- document.getElementById(id).setAttribute('aria-pressed',String(active))
- framesList[i].hidden=!active
- document.getElementById(id).onclick=()=>location.hash=id
- })
- document.getElementById('cloud').href='https://duty-textpass-dd26.sana129129.chatgpt.site/'+(ward?'ward':'er')
-}
-window.onhashchange=switchForm
-switchForm()
-let dirty=false
-for(const frame of framesList){
- function attach(){
- const doc=frame.contentDocument
- if(!doc?.body)return
- doc.addEventListener('input',()=>dirty=true)
- doc.body.style.marginTop='5px'
- }
- frame.onload=attach
- attach()
-}
-window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
-</script></html>
+<main id="forms" hidden></main>
+<script src="./cloud.js"></script></html>
