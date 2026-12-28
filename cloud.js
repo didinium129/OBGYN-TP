@@ -32,20 +32,20 @@ function switchForm(){
 for(const mode of modes)el(mode).onclick=()=>location.hash=mode
 window.onhashchange=switchForm
 function show(){
- if(!session){el('status').textContent='Tab only · Copy before closing or refreshing.';return}
+ if(!session&&!db)return warn('Device storage unavailable. Copy before leaving.')
  const conflict=states.find(s=>s.conflict)
  if(conflict)return warn(conflict.mode.toUpperCase()+' changed elsewhere. Copy unsaved work before reloading.')
  const error=states.find(s=>s.error)
  if(error)return warn(error.mode.toUpperCase()+' unsaved. Keep this tab open and retry.')
  el('retry').hidden=true
- el('status').textContent=states.some(s=>s.busy||s.data()!==s.last)?'Saving…':'☁ Saved · Sign out when finished'
+ el('status').textContent=states.some(s=>s.busy||s.data()!==s.last)?'Saving…':session?'☁ Saved · Sign out when finished':'✓ Saved on this device'
 }
 async function save(s){
- if(!session||closing||s.busy||s.conflict||s.data()===s.last)return
+ if(closing||s.busy||s.conflict||s.data()===s.last)return
  s.busy=true;s.error=false;show()
  const body=s.data()
  try{
- const result=await rpc({p_mode:s.mode,p_rev:s.rev,p_body:JSON.parse(body)})
+ const result=session?await rpc({p_mode:s.mode,p_rev:s.rev,p_body:JSON.parse(body)}):await localWrite(s,body)
  if(!result.rev)s.conflict=true
  else{s.rev=result.rev;s.last=body}
  }catch{s.error=true}
@@ -65,7 +65,7 @@ function attach(mode,record){
  const changed=()=>{
  clearTimeout(s.timer)
  if(s.data()===s.last)s.error=false
- show();s.timer=setTimeout(()=>save(s),300)
+ show();if(session)s.timer=setTimeout(()=>save(s),300);else save(s)
  }
  for(const event of ['input','change','submit','click'])w.document.addEventListener(event,changed)
  w.document.body.style.marginTop='4px'
@@ -110,7 +110,7 @@ el('logout').onclick=async()=>{
  el('logout').disabled=true
  try{cloudEnabled=(await request('/rest/v1/rpc/ob_duty_available',{}))===true}catch{cloudEnabled=false;offline=true}
  el('logout').disabled=false
- el('login').querySelector('p').textContent=offline?'Cannot reach Supabase. Return to the forms and try again later.':cloudEnabled?'Sign in with an authorized email.':'Cloud saving is off. No account is authorized. Your entries stay in this tab.'
+ el('login').querySelector('p').textContent=offline?'Cannot reach Supabase. Return to the forms and try again later.':cloudEnabled?'Sign in with an authorized email.':'Cloud saving is off. No account is authorized. Autosave uses this browser on this device. Clear drafts after handoff.'
  el('bar').hidden=el('forms').hidden=true;el('login').hidden=false
  el('login').querySelectorAll('label').forEach(l=>l.hidden=!cloudEnabled);el('signin').hidden=!cloudEnabled;el('register').hidden=!cloudEnabled
  el('signin').disabled=!cloudEnabled||dirty()
@@ -122,8 +122,9 @@ el('logout').onclick=async()=>{
  try{await request('/auth/v1/logout?scope=local',{},session.access_token)}catch{}finally{location.reload()}
 }
 async function retry(){
- if(!session)return
- if(states.some(s=>s.conflict)){if(confirm('Discard local changes and sign in again?')){closing=true;location.reload()}return}
+ if(!session&&!db){if(!dirty())location.reload();else warn('Copy unsaved work before reloading.');return}
+ if(states.some(s=>s.conflict)){if(confirm('Discard unsaved changes and reload?')){closing=true;location.reload()}return}
+ if(!session){states.forEach(save);show();return}
  try{await renew();states.forEach(save);show()}catch{warn('Could not reconnect. Copy unsaved work before signing in again.')}
 }
 el('retry').onclick=retry
@@ -132,7 +133,54 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)states.forE
 window.addEventListener('pageshow',e=>{if(e.persisted&&!dirty())location.reload()})
 
 el('back').onclick=()=>{el('login').hidden=true;el('bar').hidden=el('forms').hidden=false;el('pass').value=''}
-Promise.all(modes.map(m=>attach(m,null))).then(local=>{
+let db,deviceKey
+const bytes=str=>new TextEncoder().encode(str)
+function tx(id,update){
+ return new Promise((resolve,reject)=>{
+ const transaction=db.transaction('drafts',update?'readwrite':'readonly')
+ const table=transaction.objectStore('drafts')
+ const read=table.get(id)
+ let result
+ read.onsuccess=()=>{
+ result=read.result
+ if(update)result=update(result,value=>table.put(value,id))
+ }
+ transaction.oncomplete=()=>resolve(result)
+ transaction.onabort=()=>reject(transaction.error)
+ })
+}
+async function localWrite(s,body){
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytes(s.mode)},deviceKey,bytes(body))
+ return tx(s.mode,(old,put)=>{
+ if((old?.rev||0)!==s.rev)return {rev:null}
+ const rev=s.rev+1
+ put({iv,cipher,rev})
+ return {rev}
+ })
+}
+async function start(){
+ let records={}
+ try{
+ db=await new Promise((resolve,reject)=>{
+ const req=indexedDB.open('obgyn-tp-device-v1',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('drafts')
+ req.onsuccess=()=>resolve(req.result)
+ req.onerror=req.onblocked=()=>reject(req.error)
+ })
+ const fresh=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ deviceKey=await tx('key',(old,put)=>{if(!old)put(fresh);return old||fresh})
+ for(const mode of modes){
+ const r=await tx(mode)
+ if(!r)continue
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv,additionalData:bytes(mode)},deviceKey,r.cipher)
+ records[mode]={rev:r.rev,body:JSON.parse(new TextDecoder().decode(plain))}
+ }
+ }catch{db=null}
+ return Promise.all(modes.map(m=>attach(m,records[m])))
+}
+window.addEventListener('pagehide',()=>states.forEach(save))
+start().then(local=>{
  states=local;switchForm();show()
  el('bar').hidden=el('forms').hidden=false
 }).catch(()=>{el('forms').hidden=false;el('forms').textContent='Unable to load forms. Refresh to try again.'})
