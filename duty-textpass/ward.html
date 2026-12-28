@@ -5,7 +5,7 @@
 <small>OB–GYN &nbsp; / &nbsp; WARD DUTY</small><h1>Ward VS Textpass</h1>
 <div class=row id=times><button>8 PM</button><button>12 AM</button><button>4 AM</button><button>8 AM</button></div>
 <div class=row><label>As of<input type=time id=time value="20:00"></label><label>Greeting<select id=greet><option>Good evening</option><option>Good morning</option><option>Good afternoon</option></select></label></div>
-<section><b id=count></b><strong>Bed map</strong><p>Tap a bed to chart. A dash means unchecked.</p><div id=map></div><button id=extra>＋ Add peripheral</button></section>
+<section><b id=count></b><strong>Bed map</strong><p>Tap a bed to chart. A dash means unchecked. Merge keeps existing entries.</p><div id=map></div><button id=extra>＋ Add peripheral</button></section>
 <section id=editor>
 <div class=row><strong id=title></strong><select id=icon aria-label="Patient type"><option value="☀️">☀️ OB</option><option value="🌺">🌺 Gyne</option><option value="🔆">🔆 OB</option></select></div>
 <input id=loc placeholder="Location, e.g. OPD 303" aria-label="Peripheral location">
@@ -19,6 +19,6 @@
 </section>
 <button id=bulk>Mark unchecked beds vacant</button>
 <section id=result><strong>Textpass preview</strong><p id=warning></p><textarea readonly rows=12 id=preview></textarea><button id=copy class=main>Copy textpass</button></section>
-<p>Copy before starting another round. Clear all resets the census.</p>
+<p>Next round saves observations as reference. Clear all resets the census.</p>
 <div class=row><button id=round>Next round</button><button id=reset>Clear all</button></div>
-<script src="ward.js"></script></html>
+<script src="ward.js?v=merge2"></script></html>
