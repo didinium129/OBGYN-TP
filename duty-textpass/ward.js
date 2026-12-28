@@ -3,7 +3,7 @@ const blank=i=>({icon:i<12||i>24?'🔆':'☀️'}),fresh=()=>Array.from({length:
 let waiting=[],origin=''
 $('icon').add(new Option('🔅 OB','🔅'))
 const panel=document.createElement('section')
-panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><details><summary>Paste JSON instead</summary><textarea id="jsonText" rows="4" autocomplete="off" spellcheck="false" aria-label="Ward JSON"></textarea><button id="pasteBoard">Merge pasted JSON</button></details><p id="feedback" role="status"></p><div id="queue"></div>'
+panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><details><summary>Paste JSON instead</summary><textarea id="jsonText" rows="4" autocomplete="off" spellcheck="false" aria-label="Ward JSON"></textarea><button id="pasteBoard">Merge pasted JSON</button></details><button id="exportBoard" class="main">Export JSON</button><p>Includes patient details and readings. Keep the file private. Restore on an empty board to resume the same round.</p><p id="feedback" role="status"></p><div id="queue"></div>'
 $('times').before(panel)
 const ref=document.createElement('p')
 ref.style.cssText='white-space:pre-line;background:#fff5db;border-radius:10px;padding:10px'
@@ -51,6 +51,50 @@ $('boardFile').onchange=async e=>{
  mergeText(raw)
 }
 $('pasteBoard').onclick=()=>{if(mergeText($('jsonText').value))$('jsonText').value=''}
+$('exportBoard').onclick=()=>{
+ const now=new Date(),stamp=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,19).replace(/:/g,'-')
+ const a=document.createElement('a')
+ try{
+ const json=JSON.stringify({format:'ward-backup-1',saved:now.toISOString(),draft:snapshot()},null,2)
+ const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
+ a.href=url;a.download='Ward-'+stamp+'.json'
+ document.body.append(a);a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+ $('feedback').textContent='Download requested. Check Downloads or Files for '+a.download
+ }catch{$('feedback').textContent='Download failed. Allow downloads and try again.'}
+ finally{a.remove()}
+}
+function loadBackup(d){
+ const s=d.draft
+ if(!s||!Array.isArray(s.beds)||s.beds.length<25||!Array.isArray(s.waiting)||!Number.isInteger(s.selected)||s.selected<1||!s.beds[s.selected]||typeof s.origin!=='string'||typeof s.time!=='string'||!/^((?:[01]\d|2[0-3]):[0-5]\d)?$/.test(s.time)||![0,1,2].includes(s.greeting)||!Number.isFinite(Date.parse(d.saved)))throw Error('Invalid backup header.')
+ for(const r of [...s.beds,...s.waiting]){
+ if(!r||typeof r!=='object'||Array.isArray(r)||[...fields,'icon','base','hint'].some(k=>r[k]!=null&&typeof r[k]!=='string'))throw Error('Invalid patient entry.')
+ }
+ if(s.waiting.some(x=>!['Incoming','Reference'].includes(x.group)))throw Error('Invalid queue.')
+ const when=new Date(d.saved).toLocaleString()
+ if(!beds.some(b=>filled(b)||b.base||b.vac)&&!waiting.length){
+ if(!confirm('Resume the saved round from '+when+'? It includes previous readings. Check the time before copying.'))return
+ restore(s)
+ $('feedback').textContent='Resumed backup from '+when+'. Check the readings and time before copying.'
+ }else{
+ const next=beds.slice(),q=waiting.slice(),key=v=>v?.trim().toUpperCase()
+ const used=x=>[...next,...q].some(b=>key(b.name)===key(x.name))
+ let skipped=0
+ s.beds.forEach((x,j)=>{
+ if(!j||!filled(x))return
+ if(!key(x.name)||used(x)||(j<=24?(filled(next[j])||next[j].vac||next[j].base):(!key(x.loc)||next.some(b=>key(b.loc)===key(x.loc))))){skipped++;return}
+ const prev=fields.slice(2).filter(f=>x[f]).map(f=>f.toUpperCase()+' '+x[f]).join(' · ')
+ const row={name:x.name,loc:x.loc,icon:x.icon,base:[prev&&('Backup '+when+' · Round '+s.time+' · '+prev),x.base].filter(Boolean).join('\n')}
+ if(j<=24)next[j]=row;else next.push(row)
+ })
+ for(const x of s.waiting)if(key(x.name)&&!used(x))q.push(x)
+ const msg='Existing entries kept. '+skipped+' duplicate or conflicting beds skipped. Imported readings are reference only.'
+ if(!confirm('Merge backup from '+when+'? '+msg))return
+ beds=next;waiting=q;select(i,false);$('feedback').textContent=msg
+ }
+ $('time').dispatchEvent(new Event('input',{bubbles:true}))
+ return true
+}
 function mergeText(raw){
  let d
  try{d=JSON.parse(raw.trim())}catch{
@@ -58,6 +102,7 @@ function mergeText(raw){
  return
  }
  try{
+ if(d?.format==='ward-backup-1')return loadBackup(d)
  if(!d||!['ward-board-1','ward-board-2'].includes(d.format)){
  $('feedback').textContent='Unrecognized board format. Choose a Ward JSON file.'
  return
