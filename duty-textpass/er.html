@@ -1,19 +1,45 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ER Textpass</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ER Textpass</title>
 <style>
-*{box-sizing:border-box}body{margin:24px auto;padding:0 15px;max-width:540px;background:#f6f4ef;color:#283834;font:15px system-ui}h1{font: bold 34px Georgia;margin:6px 0 16px}small,label{font:bold 12px system-ui;color:#526d65}section{background:white;border:1px solid #dedfd8;border-radius:18px;padding:16px;margin:12px 0}div{display:flex;gap:8px;align-items:center}div>*{flex:1;min-width:0}button,input,select,textarea{font:16px system-ui;color:inherit;background:#fafaf7;border:1px solid #d8ded9;border-radius:10px;padding:10px;width:100%;margin:4px 0 8px}button{cursor:pointer;font-weight:600}button.primary{background:#176554;color:white;border:none;padding:13px}textarea{resize:vertical}article{border-top:1px solid #ddd;padding-top:10px;overflow-wrap:anywhere}article button{font-size:14px}p{font-size:13px;color:#566b64}b{float:right}#out{font-size:14px;line-height:1.5}
+*{box-sizing:border-box}[hidden]{display:none!important}body{max-width:760px;margin:0 auto;padding:6px 12px 44px;background:#f7f5ef;color:#173e35;font:15px system-ui}
+h1{font:32px Georgia;margin:0}h2{font-size:17px;margin:0}small,label,summary{font-size:13px;font-weight:650;color:#47645d}small{letter-spacing:1.1px;font-size:10px;text-transform:uppercase}
+section,form{background:white;border:1px solid #dfe3dc;border-radius:18px;padding:15px;margin:10px 0;box-shadow:0 3px 8px #224e3905}
+.row,.split,article div{display:flex;align-items:center;gap:6px}.split{justify-content:space-between;gap:10px}.grow{flex:1;min-width:0}
+button,input,textarea,select{font:inherit;border:1px solid #ccd9d3;background:white;color:inherit;border-radius:11px;min-height:43px;padding:9px;min-width:0}
+input,textarea{display:block;width:100%;font:400 16px system-ui;margin:5px 0 0}input[type=date]{appearance:none;text-align:left}
+button,summary{cursor:pointer}button{font-size:14px;font-weight:650}button:disabled{opacity:.48;cursor:default}button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #d99b3c;outline-offset:2px}
+button[aria-pressed=true],.primary{background:#176554;color:white;border-color:#176554}
+.primary{width:100%;font-size:16px;min-height:47px}.soft{color:#176554;background:#e5f2eb;border-color:transparent}
+#cats,.ob{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0 0}
+#cats button{font-size:13px;padding:8px 1px}
+label{display:block;margin-top:11px}.ob{grid-template-columns:1fr 1fr 1.4fr 1.3fr 1.1fr;margin:0}.ob label{margin:0}.ob input{padding:7px 4px;text-align:center}
+details{background:#f4f8f5;padding:0 10px;border-radius:11px;margin-top:12px}summary{padding:12px 0;color:#176554}details[open]{padding-bottom:10px}
+p{font-size:13px;color:#536c64;margin:6px 0;line-height:1.45}textarea{resize:vertical;line-height:1.45}#out{font-size:14px;background:#fafaf8;margin:12px 0}
+#patient{text-transform:uppercase}.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.chips button{font-size:13px;min-height:36px;padding:6px 9px;border-radius:9px;color:#176554;background:#f5faf7}
+#shiftBar button{min-width:48px}#age{margin:0}#draft{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #d9ac59;padding:7px 10px;background:#fffaef;color:#674c24}
+article{border-top:1px solid #e3e9e5;padding:12px 0 4px;overflow-wrap:anywhere;font-weight:650}article div{justify-content:flex-end}article button{font-size:13px;min-height:38px}#clearAll,article button:last-child{color:#963d33;border:none;background:transparent}
+#clearAll{display:block;margin:8px auto}#list:empty{display:none}#stats{margin:6px 0 10px}#notice{color:#8f431c}#notice:empty{display:none}
+@media(max-width:365px){#cats{grid-template-columns:1fr 1fr}form,section{padding:11px}#shiftBar button{min-width:40px}.ob{gap:3px}}
+@media(min-width:740px){.layout{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;align-items:start}#out{min-height:300px}}
 </style>
-<small>OB–GYN &nbsp; / &nbsp; EMERGENCY ROOM</small><h1>ER Textpass</h1>
-<div><label>Shift start<input id=day type=date required></label><label>Shift<select id=shift><option>PM</option><option>AM</option></select></label></div>
-<section><form id=f autocomplete=off>
-<label>Category<select id=cat></select></label>
-<input hidden id=dept placeholder="Referring service, e.g. IM">
-<input id=patient placeholder="Surname, first name" required>
-<input id=age placeholder="Age / status, e.g. 31/M or 56/F/S" required>
-<textarea id=dx rows=3 required placeholder="G/P (TPAL), diagnosis and other findings"></textarea>
-<button class=primary id=add>＋ Add patient</button><button type=button hidden id=cancel>Cancel edit</button>
-</form><main id=list></main></section>
-<p>Copy before clearing your shift.</p>
-<section><b id=count></b><strong>Textpass preview</strong>
-<textarea readonly rows=9 id=out></textarea>
-<button class=primary id=copy>Copy textpass</button><button id=clearAll>Clear shift</button></section>
-<script src="er.js"></script>
+<header class="split"><div><small>OB–GYN / Admissions</small><h1>ER Textpass</h1></div><button id="review" class="soft">Review (0) ↓</button></header>
+<div class="row" id="shiftBar"><label class="grow" style="margin:0"><input aria-label="Shift start date" type="date" id="day" style="margin:0" required></label><select id="shift" hidden><option>PM</option><option>AM</option></select><button data-shift="AM">AM</button><button data-shift="PM">PM</button></div>
+<p id="range"></p>
+<div class="layout"><form id="f" autocomplete="off">
+<div class="split"><h2 id="formTitle">New patient</h2><button type="button" id="discard" hidden>Discard draft</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
+<select id="cat" hidden></select><div id="cats" role="group" aria-label="Category"></div>
+<div id="referral" hidden><label>Referring service<input id="dept" placeholder="Type service" hidden></label><div class="chips" id="services"></div></div>
+<label>Patient name<input id="patient" placeholder="Surname, first name" autocapitalize="characters" spellcheck="false" enterkeyhint="next" required></label>
+<label for="age">Age / status</label><div class="row" style="margin-top:5px"><input id="age" class="grow" placeholder="31 or 31/M" required inputmode="numeric"><button type="button" id="keyboard" aria-label="Switch between letters and numbers">ABC</button><button type="button" data-status="S">/S</button><button type="button" data-status="M">/M</button></div>
+<details id="helper"><summary>OB details · G/P, TPAL &amp; AOG</summary>
+<div class="ob"><label>G<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>P<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>TPAL<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="TPAL"></label><label>Weeks<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>Days<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder="0–6"></label></div>
+<p>Added before the diagnosis. Leave unknown fields blank.</p></details>
+<label>Diagnosis &amp; findings<textarea required id="dx" rows="3" placeholder="Type or paste the diagnosis"></textarea></label>
+<div id="phrases" class="chips"></div>
+<p id="draft" hidden></p><p id="notice" role="status"></p>
+<button id="add" class="primary" style="margin-top:10px">＋ Add patient</button>
+</form>
+<div><section id="roster"><h2>Shift list</h2><p id="stats"></p><main id="list"></main></section>
+<section id="result"><div class="split"><h2>Textpass preview</h2><b id="count"></b></div><textarea aria-label="Textpass preview" id="out" readonly rows="8"></textarea><p id="hint"></p><button class="primary" id="copy">Copy textpass</button></section><button id="clearAll">Clear shift</button></div></div>
+<script src="er.js?v=entry1"></script>
+</html>
