@@ -72,7 +72,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html'+(mode==='ward'?'?v=export4':'');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html'+(mode==='ward'?'?v=export4':'?v=entry1');el('forms').append(frame)
  })
 }
 async function login(create){
