@@ -2,23 +2,91 @@
 <style>
 *{box-sizing:border-box}body{margin:20px auto 40px;max-width:620px;padding:0 14px;background:#f7f5ef;color:#213e39;font:15px system-ui}h1{font:36px Georgia;margin:4px 0 14px}small,label,h3{font:bold 12px system-ui;color:#516b64}h3,small{letter-spacing:1px}h3{margin:12px 0 6px}section{background:white;border:1px solid #dedfd8;border-radius:18px;padding:14px;margin:12px 0}.row{display:flex;gap:7px;align-items:center}.row>*{flex:1;min-width:0}button,input,textarea,select{font:16px system-ui;border:1px solid #d6ded9;border-radius:10px;padding:10px 6px;width:100%;color:inherit;background:#fff;margin:4px 0}button{font-size:14px;font-weight:600;cursor:pointer}.main,.active{background:#176554;color:white;border-color:#176554}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.grid button{margin:0;min-height:42px;overflow:hidden;padding:4px 1px}.grid span{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.done{background:#d7eee5}.vac{background:#edece6;color:#64716b}.grid .selected{outline:2px solid #176554;outline-offset:0}p{font-size:13px;color:#526760;margin:7px 0}b{float:right}#preview{font-size:14px;line-height:1.5;background:#fafaf7}#count{color:#176554}summary{cursor:pointer;font-weight:600}#editor{scroll-margin-top:10px}#name{text-transform:uppercase}
 </style>
-<link rel="stylesheet" href="autumn.css?v=cozy1"><body class="ward"><header class="scene"><div><small>OB–GYN / Q4h vitals</small><h1 aria-label="Ward Textpass"><svg aria-hidden="true" viewBox="0 0 74 8" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v1h-1ZM4 0h1v1h-1ZM0 1h1v1h-1ZM4 1h1v1h-1ZM0 2h1v1h-1ZM4 2h1v1h-1ZM0 3h1v1h-1ZM2 3h1v1h-1ZM4 3h1v1h-1ZM0 4h1v1h-1ZM2 4h1v1h-1ZM4 4h1v1h-1ZM0 5h1v1h-1ZM2 5h1v1h-1ZM4 5h1v1h-1ZM1 6h1v1h-1ZM3 6h1v1h-1ZM7 2h1v1h-1ZM8 2h1v1h-1ZM9 2h1v1h-1ZM10 3h1v1h-1ZM7 4h1v1h-1ZM8 4h1v1h-1ZM9 4h1v1h-1ZM10 4h1v1h-1ZM6 5h1v1h-1ZM10 5h1v1h-1ZM7 6h1v1h-1ZM8 6h1v1h-1ZM9 6h1v1h-1ZM10 6h1v1h-1ZM12 2h1v1h-1ZM14 2h1v1h-1ZM15 2h1v1h-1ZM12 3h1v1h-1ZM13 3h1v1h-1ZM16 3h1v1h-1ZM12 4h1v1h-1ZM12 5h1v1h-1ZM12 6h1v1h-1ZM22 0h1v1h-1ZM22 1h1v1h-1ZM19 2h1v1h-1ZM20 2h1v1h-1ZM21 2h1v1h-1ZM22 2h1v1h-1ZM18 3h1v1h-1ZM22 3h1v1h-1ZM18 4h1v1h-1ZM22 4h1v1h-1ZM18 5h1v1h-1ZM22 5h1v1h-1ZM19 6h1v1h-1ZM20 6h1v1h-1ZM21 6h1v1h-1ZM22 6h1v1h-1ZM27 0h1v1h-1ZM28 0h1v1h-1ZM29 0h1v1h-1ZM30 0h1v1h-1ZM31 0h1v1h-1ZM29 1h1v1h-1ZM29 2h1v1h-1ZM29 3h1v1h-1ZM29 4h1v1h-1ZM29 5h1v1h-1ZM29 6h1v1h-1ZM34 2h1v1h-1ZM35 2h1v1h-1ZM36 2h1v1h-1ZM33 3h1v1h-1ZM37 3h1v1h-1ZM33 4h1v1h-1ZM34 4h1v1h-1ZM35 4h1v1h-1ZM36 4h1v1h-1ZM37 4h1v1h-1ZM33 5h1v1h-1ZM34 6h1v1h-1ZM35 6h1v1h-1ZM36 6h1v1h-1ZM37 6h1v1h-1ZM39 2h1v1h-1ZM43 2h1v1h-1ZM40 3h1v1h-1ZM42 3h1v1h-1ZM41 4h1v1h-1ZM40 5h1v1h-1ZM42 5h1v1h-1ZM39 6h1v1h-1ZM43 6h1v1h-1ZM46 1h1v1h-1ZM45 2h1v1h-1ZM46 2h1v1h-1ZM47 2h1v1h-1ZM48 2h1v1h-1ZM46 3h1v1h-1ZM46 4h1v1h-1ZM46 5h1v1h-1ZM49 5h1v1h-1ZM47 6h1v1h-1ZM48 6h1v1h-1ZM51 2h1v1h-1ZM52 2h1v1h-1ZM53 2h1v1h-1ZM54 2h1v1h-1ZM51 3h1v1h-1ZM55 3h1v1h-1ZM51 4h1v1h-1ZM55 4h1v1h-1ZM51 5h1v1h-1ZM52 5h1v1h-1ZM53 5h1v1h-1ZM54 5h1v1h-1ZM51 6h1v1h-1ZM51 7h1v1h-1ZM58 2h1v1h-1ZM59 2h1v1h-1ZM60 2h1v1h-1ZM61 3h1v1h-1ZM58 4h1v1h-1ZM59 4h1v1h-1ZM60 4h1v1h-1ZM61 4h1v1h-1ZM57 5h1v1h-1ZM61 5h1v1h-1ZM58 6h1v1h-1ZM59 6h1v1h-1ZM60 6h1v1h-1ZM61 6h1v1h-1ZM64 2h1v1h-1ZM65 2h1v1h-1ZM66 2h1v1h-1ZM67 2h1v1h-1ZM63 3h1v1h-1ZM64 4h1v1h-1ZM65 4h1v1h-1ZM66 4h1v1h-1ZM67 5h1v1h-1ZM63 6h1v1h-1ZM64 6h1v1h-1ZM65 6h1v1h-1ZM66 6h1v1h-1ZM70 2h1v1h-1ZM71 2h1v1h-1ZM72 2h1v1h-1ZM73 2h1v1h-1ZM69 3h1v1h-1ZM70 4h1v1h-1ZM71 4h1v1h-1ZM72 4h1v1h-1ZM73 5h1v1h-1ZM69 6h1v1h-1ZM70 6h1v1h-1ZM71 6h1v1h-1ZM72 6h1v1h-1Z"/></svg></h1></div></header>
+<link rel="stylesheet" href="hospital.css?v=night1"><style>
+body.ward{margin:0 auto;padding:4px 12px 40px}.ward button,.ward input,.ward select{min-height:44px}
+.ward #review{width:auto;margin:0}.ward .scene h1{margin:7px 0 12px}
+.ward input,.ward select,.ward textarea{display:block;min-width:0;max-width:100%;padding:11px;font:400 16px/1.35 system-ui}
+.ward label{display:block;font-size:14px;min-width:0}
+.ward .row{gap:10px}.ward .row>label{margin-top:8px}
+.ward #times .active,.ward .main{color:white;background:#254a8c;box-shadow:0 2px #163467}
+.ward details{border-radius:10px;padding:0 12px}.ward summary{padding:12px 0;font-size:14px}
+.ward #count{font-size:14px;color:#116456}
+.ward #preview{background:#f8fbff;font-size:15px}
+.ward .grid{gap:9px;grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}
+.ward .grid button{min-height:58px;line-height:1.35;font-size:16px}
+.ward .grid span{font-size:12px;white-space:normal;overflow-wrap:anywhere;padding:0 3px}
+.ward .grid .done{background:#d9f6ee;color:#085b50;border-color:#89cfc2}
+.ward .grid .vac{background:#f3f5f7;color:#657184;border-color:#d8e0e6}
+.ward .grid .selected{outline:2px solid #2456a2;outline-offset:1px}
+.ward h3{color:#275783;font-size:13px;margin:18px 0 9px}
+.ward strong{font-size:17px}
+.ward strong:before{display:inline-block;content:"";width:22px;height:22px;background:var(--chart) center/contain no-repeat;vertical-align:middle;margin-right:7px}
+.ward #result strong:before{background-image:var(--monitor)}
+.ward #queue p{overflow-wrap:anywhere;font-size:14px}
+.ward #bulk,.ward #reset,.ward #vacant{color:#993c43;background:#fff6f4;border-color:#e8c9c3;box-shadow:none}
+.ward #extra{margin-top:14px}
+.ward #bulk{margin-bottom:8px}
+.ward #feedback:empty,.ward #queue:empty{display:none}
+html:has(dialog[open]){overflow:hidden}
+#editor{border:0;border-radius:16px;width:min(810px,96vw);max-width:none;max-height:94vh;max-height:94dvh;height:fit-content;padding:0;margin:auto;overflow:hidden;color:#17314e}
+#editor[open]{display:flex;flex-direction:column}#editor::backdrop{background:#122747aa}
+#editor header,#editor footer{display:flex;justify-content:space-between;gap:12px;align-items:center;flex:none;padding:12px 22px}
+#editor header{background:#122956;color:white}#editor small{color:#91efe3;font:700 12px monospace}#editor h2{font-size:21px;margin:2px 0}
+#editor #done{width:auto;flex:none;background:#253e67;color:white;box-shadow:none;border-color:#597da8}
+#editor footer{background:#f7fbff;border-top:1px solid #d9e6ee;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#editor footer button{margin:0;flex:1;min-height:46px}
+#editor #next{background:#087669;box-shadow:0 2px #055346}
+#chartBody{overflow:auto;overscroll-behavior:contain;padding:20px 24px;min-height:0;scroll-padding:14px}
+#editor .identity,#editor .columns,#editor .vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#editor .identity{grid-template-columns:minmax(0,1fr) minmax(112px,32%)}
+#editor .columns{gap:26px}
+#editor .columns>div+div>label+label,#locLabel{margin-top:12px}
+#editor .vitals>label:first-child{grid-column:1/-1}
+#editor .vitals input{font-size:18px}
+#editor label{margin-bottom:0;line-height:1.5}
+#editor input,#editor select,#editor textarea{margin:6px 0 0;min-height:48px}
+#prior p{white-space:pre-line;font-size:14px;line-height:1.6;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+@media(max-width:690px){
+ #editor{width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0}
+ #chartBody{flex:1;padding:16px}
+ #editor header,#editor footer{gap:7px;padding:9px 12px 12px}
+ #editor .columns{display:block}
+ #editor footer button{font-size:13px;padding:6px 3px}
+ #editor #vacant{flex:.72}
+ .ward .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ward #times{gap:6px}
+ .ward #times button{padding:8px 2px}
+}
+@media(max-width:390px){.ward .row:has(#greet){display:block}#editor .identity{gap:8px}#editor label{font-size:13px}}
+</style><body class="ward"><header class="scene"><div><small>OB–GYN / Q4h vitals</small><h1 aria-label="Ward Textpass"><svg aria-hidden="true" viewBox="0 0 74 8" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v1h-1ZM4 0h1v1h-1ZM0 1h1v1h-1ZM4 1h1v1h-1ZM0 2h1v1h-1ZM4 2h1v1h-1ZM0 3h1v1h-1ZM2 3h1v1h-1ZM4 3h1v1h-1ZM0 4h1v1h-1ZM2 4h1v1h-1ZM4 4h1v1h-1ZM0 5h1v1h-1ZM2 5h1v1h-1ZM4 5h1v1h-1ZM1 6h1v1h-1ZM3 6h1v1h-1ZM7 2h1v1h-1ZM8 2h1v1h-1ZM9 2h1v1h-1ZM10 3h1v1h-1ZM7 4h1v1h-1ZM8 4h1v1h-1ZM9 4h1v1h-1ZM10 4h1v1h-1ZM6 5h1v1h-1ZM10 5h1v1h-1ZM7 6h1v1h-1ZM8 6h1v1h-1ZM9 6h1v1h-1ZM10 6h1v1h-1ZM12 2h1v1h-1ZM14 2h1v1h-1ZM15 2h1v1h-1ZM12 3h1v1h-1ZM13 3h1v1h-1ZM16 3h1v1h-1ZM12 4h1v1h-1ZM12 5h1v1h-1ZM12 6h1v1h-1ZM22 0h1v1h-1ZM22 1h1v1h-1ZM19 2h1v1h-1ZM20 2h1v1h-1ZM21 2h1v1h-1ZM22 2h1v1h-1ZM18 3h1v1h-1ZM22 3h1v1h-1ZM18 4h1v1h-1ZM22 4h1v1h-1ZM18 5h1v1h-1ZM22 5h1v1h-1ZM19 6h1v1h-1ZM20 6h1v1h-1ZM21 6h1v1h-1ZM22 6h1v1h-1ZM27 0h1v1h-1ZM28 0h1v1h-1ZM29 0h1v1h-1ZM30 0h1v1h-1ZM31 0h1v1h-1ZM29 1h1v1h-1ZM29 2h1v1h-1ZM29 3h1v1h-1ZM29 4h1v1h-1ZM29 5h1v1h-1ZM29 6h1v1h-1ZM34 2h1v1h-1ZM35 2h1v1h-1ZM36 2h1v1h-1ZM33 3h1v1h-1ZM37 3h1v1h-1ZM33 4h1v1h-1ZM34 4h1v1h-1ZM35 4h1v1h-1ZM36 4h1v1h-1ZM37 4h1v1h-1ZM33 5h1v1h-1ZM34 6h1v1h-1ZM35 6h1v1h-1ZM36 6h1v1h-1ZM37 6h1v1h-1ZM39 2h1v1h-1ZM43 2h1v1h-1ZM40 3h1v1h-1ZM42 3h1v1h-1ZM41 4h1v1h-1ZM40 5h1v1h-1ZM42 5h1v1h-1ZM39 6h1v1h-1ZM43 6h1v1h-1ZM46 1h1v1h-1ZM45 2h1v1h-1ZM46 2h1v1h-1ZM47 2h1v1h-1ZM48 2h1v1h-1ZM46 3h1v1h-1ZM46 4h1v1h-1ZM46 5h1v1h-1ZM49 5h1v1h-1ZM47 6h1v1h-1ZM48 6h1v1h-1ZM51 2h1v1h-1ZM52 2h1v1h-1ZM53 2h1v1h-1ZM54 2h1v1h-1ZM51 3h1v1h-1ZM55 3h1v1h-1ZM51 4h1v1h-1ZM55 4h1v1h-1ZM51 5h1v1h-1ZM52 5h1v1h-1ZM53 5h1v1h-1ZM54 5h1v1h-1ZM51 6h1v1h-1ZM51 7h1v1h-1ZM58 2h1v1h-1ZM59 2h1v1h-1ZM60 2h1v1h-1ZM61 3h1v1h-1ZM58 4h1v1h-1ZM59 4h1v1h-1ZM60 4h1v1h-1ZM61 4h1v1h-1ZM57 5h1v1h-1ZM61 5h1v1h-1ZM58 6h1v1h-1ZM59 6h1v1h-1ZM60 6h1v1h-1ZM61 6h1v1h-1ZM64 2h1v1h-1ZM65 2h1v1h-1ZM66 2h1v1h-1ZM67 2h1v1h-1ZM63 3h1v1h-1ZM64 4h1v1h-1ZM65 4h1v1h-1ZM66 4h1v1h-1ZM67 5h1v1h-1ZM63 6h1v1h-1ZM64 6h1v1h-1ZM65 6h1v1h-1ZM66 6h1v1h-1ZM70 2h1v1h-1ZM71 2h1v1h-1ZM72 2h1v1h-1ZM73 2h1v1h-1ZM69 3h1v1h-1ZM70 4h1v1h-1ZM71 4h1v1h-1ZM72 4h1v1h-1ZM73 5h1v1h-1ZM69 6h1v1h-1ZM70 6h1v1h-1ZM71 6h1v1h-1ZM72 6h1v1h-1Z"/></svg></h1><button id="review">Review ↓</button></div></header>
 <div class=row id=times><button>8 PM</button><button>12 AM</button><button>4 AM</button><button>8 AM</button></div>
 <div class=row><label>As of<input type=time id=time value="20:00"></label><label>Greeting<select id=greet><option>Good evening</option><option>Good morning</option><option>Good afternoon</option></select></label></div>
-<section><b id=count></b><strong>Bed map</strong><p>Tap a bed to chart. A dash means unchecked. Merge keeps existing entries.</p><div id=map></div><button id=extra>＋ Add peripheral</button></section>
-<section id=editor>
-<div class=row><strong id=title></strong><select id=icon aria-label="Patient type"><option value="☀️">☀️ OB</option><option value="🌺">🌺 Gyne</option><option value="🔆">🔆 OB</option></select></div>
-<input id=loc placeholder="Location, e.g. OPD 303" aria-label="Peripheral location">
-<input id=name placeholder=Surname aria-label=Surname autocomplete=off>
-<div class=row><label>BP<input id=bp placeholder="sys/dia"></label><label>Temp °C<input id=temp inputmode=decimal></label><label>HR<input id=hr inputmode=numeric></label><label>RR<input id=rr inputmode=numeric></label><label>SpO₂ %<input id=o2 inputmode=numeric></label></div>
-<label>Status<input id=status placeholder="e.g. Breastfeeding or LR"></label>
-<label>IVF / sidedrip<textarea id=iv rows=2 placeholder="One line per infusion"></textarea></label>
-<label>FHB / other notes<textarea id=notes rows=2 placeholder="Include labels, e.g. FHB: 140s RLQ"></textarea></label>
-<div class=row><button id=vacant>Vacant</button><button id=next class=main>Next bed →</button></div>
-<p>Edits appear immediately. Blank fields are omitted.</p>
-</section>
+<section id="board"><b id=count></b><strong>Bed map</strong><p>Tap a bed to chart. A dash means unchecked.</p><div id=map></div><button id=extra>＋ Add peripheral</button></section>
+<dialog id="editor" aria-labelledby="title">
+<header><div><small id="unit"></small><h2 id="title">Bed</h2></div><button id="done" autofocus>Bed map ×</button></header>
+<div id="chartBody">
+<div class="identity"><label>Patient surname<input id="name" placeholder="Surname" autocomplete="off" autocapitalize="characters"></label>
+<label>Patient type<select id="icon"><option value="☀️">☀️ OB</option><option value="🌺">🌺 Gyne</option><option value="🔆">🔆 OB</option></select></label></div>
+<label id="locLabel">Peripheral location<input id="loc" placeholder="e.g. OPD 303"></label>
+<details id="prior" hidden><summary>Previous readings · reference only</summary></details>
+<div class="columns">
+<div><h3>Vital signs</h3><div class="vitals">
+<label>Blood pressure<input id="bp" placeholder="Systolic / diastolic" autocomplete="off"></label>
+<label>Temp (°C)<input id="temp" inputmode="decimal"></label>
+<label>HR (bpm)<input id="hr" inputmode="numeric"></label>
+<label>RR (/min)<input id="rr" inputmode="numeric"></label>
+<label>SpO₂ (%)<input id="o2" inputmode="numeric"></label>
+</div></div>
+<div><h3>Observations</h3>
+<label>Status<input id="status" placeholder="e.g. Breastfeeding or LR"></label>
+<label>IVF / sidedrip<textarea id="iv" rows="2" placeholder="One line per infusion"></textarea></label>
+<label>FHB / other notes<textarea id="notes" rows="2" placeholder="Include labels, e.g. FHB: 140s RLQ"></textarea></label></div></div>
+<p>Entries update as you type. Blank fields are omitted.</p>
+</div>
+<footer><button id="vacant">Vacant</button><button id="nextPatient">Next patient</button><button id="next" class="main">Next bed →</button></footer>
+</dialog>
 <button id=bulk>Mark unchecked beds vacant</button>
 <section id=result><strong>Textpass preview</strong><p id=warning></p><textarea readonly rows=12 id=preview></textarea><button id=copy class=main>Copy textpass</button></section>
 <p>Next round saves observations as reference. Clear all resets the census.</p>
 <div class=row><button id=round>Next round</button><button id=reset>Clear all</button></div>
-<script src="ward.js?v=export4"></script></html>
+<script src="ward.js?v=round3"></script></html>
