@@ -87,9 +87,45 @@ dialog#wheel[open]{display:flex;flex-direction:column}
 #checks{background:#fff4d7;color:#744307}
 #proposal{background:#e7f6f4;color:#115452}
 #suggested{white-space:pre-wrap;font-size:15px;line-height:1.55;color:#173352}
+.hTabs,.hPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hTabs{margin:12px 0}
+#hOpen,#hMove{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;padding:9px 5px}
+#hOpen{background:#e3f7f3;color:#125e5d;border-color:#b3ded9;box-shadow:0 2px #c2e4df}
+#hOpen:before,#hMove:before,#hTitle:before{content:"";background:var(--heart) center/contain no-repeat;image-rendering:pixelated;width:23px;height:23px;flex:none}
+#hMove:before{background-image:var(--chart)}
+#handoff{color:#17314e;background:white;max-width:none;max-height:none;width:min(840px,97vw);height:96vh;height:96dvh;margin:auto;padding:0;border:0;border-radius:16px;overflow:hidden}
+#handoff[open]{display:flex;flex-direction:column}
+#handoff::backdrop{background:#0b213c99}
+#handoff header{background:#122956;color:white;padding:12px 18px}
+#hTitle{display:flex;align-items:center;gap:10px;font-size:19px}
+#hClose{background:#284368;color:white;border-color:#6380a2;box-shadow:none}
+#hScroll{overflow-y:auto;overscroll-behavior:contain;flex:1;padding:0 20px 18px}
+#handoff footer{border-top:1px solid #d3e1ea;padding:9px 20px max(12px,env(safe-area-inset-bottom));background:#f6fafc}
+#hStatus{color:#115e58;font-weight:650;margin:0 0 6px}
+#hStatus:empty,#handoff footer:has(#hActions[hidden]):has(#hStatus:empty){display:none}
+#handoff select{width:100%;font:400 16px system-ui;color:#17314e;background:white;border-color:#bccfdf;text-overflow:ellipsis}
+#hgreet,#hImport,#hCurrent,#hToLR{margin-top:8px}
+#handoff fieldset,.hSource,.hMessage{border:1px solid #cddfeb;border-radius:12px;padding:10px 14px 14px;min-width:0;margin:14px 0 0}
+#handoff legend,#hPreviewLabel{font-size:15px;font-weight:700;color:#125e5d}
+#handoff legend{padding:0 5px}
+#handoff fieldset label{margin-top:5px}
+#handoff fieldset>label+label{margin-top:11px}
+.hSource{background:#f0f6fa;margin-top:0}
+.hSource p{margin-bottom:0}
+.hGrid>div{min-width:0}
+#handoff button{min-height:42px}
+#handoff textarea[readonly]{background:#f2f7fc;font-size:15px}
+.hMessage textarea{height:7.6em}
+#hDelete{color:#953f37;background:white;border:0;box-shadow:none;margin:15px auto 0;display:block}
+#hCopy,.hMessage button{background:#087669;box-shadow:0 2px #07534e;color:white}
+#hReview{flex:none}
+@media(min-width:710px){.hGrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}}
+@media(max-width:709px){#handoff{width:100%;height:100vh;height:100dvh;border-radius:0}#hScroll{padding:0 12px 16px}#handoff :is(header,footer){padding-inline:12px}#hTitle{font-size:16px}#handoff fieldset{padding-inline:10px}.hTabs{gap:6px}.hTabs button,#hOpen,#hMove{font-size:13px}.hMessage textarea{height:9em}}
+@media(max-width:360px){#hOpen:before,#hMove:before,#hTitle:before{display:none}#handoff .hPair{grid-template-columns:1fr}#handoff .hTabs button{padding:5px}}
 </style><header class="scene"><div><small>OB–GYN / Admissions</small><h1 aria-label="ER Textpass"><svg aria-hidden="true" viewBox="0 0 62 8" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v1h-1ZM1 0h1v1h-1ZM2 0h1v1h-1ZM3 0h1v1h-1ZM4 0h1v1h-1ZM0 1h1v1h-1ZM0 2h1v1h-1ZM0 3h1v1h-1ZM1 3h1v1h-1ZM2 3h1v1h-1ZM3 3h1v1h-1ZM0 4h1v1h-1ZM0 5h1v1h-1ZM0 6h1v1h-1ZM1 6h1v1h-1ZM2 6h1v1h-1ZM3 6h1v1h-1ZM4 6h1v1h-1ZM6 0h1v1h-1ZM7 0h1v1h-1ZM8 0h1v1h-1ZM9 0h1v1h-1ZM6 1h1v1h-1ZM10 1h1v1h-1ZM6 2h1v1h-1ZM10 2h1v1h-1ZM6 3h1v1h-1ZM7 3h1v1h-1ZM8 3h1v1h-1ZM9 3h1v1h-1ZM6 4h1v1h-1ZM8 4h1v1h-1ZM6 5h1v1h-1ZM9 5h1v1h-1ZM6 6h1v1h-1ZM10 6h1v1h-1ZM15 0h1v1h-1ZM16 0h1v1h-1ZM17 0h1v1h-1ZM18 0h1v1h-1ZM19 0h1v1h-1ZM17 1h1v1h-1ZM17 2h1v1h-1ZM17 3h1v1h-1ZM17 4h1v1h-1ZM17 5h1v1h-1ZM17 6h1v1h-1ZM22 2h1v1h-1ZM23 2h1v1h-1ZM24 2h1v1h-1ZM21 3h1v1h-1ZM25 3h1v1h-1ZM21 4h1v1h-1ZM22 4h1v1h-1ZM23 4h1v1h-1ZM24 4h1v1h-1ZM25 4h1v1h-1ZM21 5h1v1h-1ZM22 6h1v1h-1ZM23 6h1v1h-1ZM24 6h1v1h-1ZM25 6h1v1h-1ZM27 2h1v1h-1ZM31 2h1v1h-1ZM28 3h1v1h-1ZM30 3h1v1h-1ZM29 4h1v1h-1ZM28 5h1v1h-1ZM30 5h1v1h-1ZM27 6h1v1h-1ZM31 6h1v1h-1ZM34 1h1v1h-1ZM33 2h1v1h-1ZM34 2h1v1h-1ZM35 2h1v1h-1ZM36 2h1v1h-1ZM34 3h1v1h-1ZM34 4h1v1h-1ZM34 5h1v1h-1ZM37 5h1v1h-1ZM35 6h1v1h-1ZM36 6h1v1h-1ZM39 2h1v1h-1ZM40 2h1v1h-1ZM41 2h1v1h-1ZM42 2h1v1h-1ZM39 3h1v1h-1ZM43 3h1v1h-1ZM39 4h1v1h-1ZM43 4h1v1h-1ZM39 5h1v1h-1ZM40 5h1v1h-1ZM41 5h1v1h-1ZM42 5h1v1h-1ZM39 6h1v1h-1ZM39 7h1v1h-1ZM46 2h1v1h-1ZM47 2h1v1h-1ZM48 2h1v1h-1ZM49 3h1v1h-1ZM46 4h1v1h-1ZM47 4h1v1h-1ZM48 4h1v1h-1ZM49 4h1v1h-1ZM45 5h1v1h-1ZM49 5h1v1h-1ZM46 6h1v1h-1ZM47 6h1v1h-1ZM48 6h1v1h-1ZM49 6h1v1h-1ZM52 2h1v1h-1ZM53 2h1v1h-1ZM54 2h1v1h-1ZM55 2h1v1h-1ZM51 3h1v1h-1ZM52 4h1v1h-1ZM53 4h1v1h-1ZM54 4h1v1h-1ZM55 5h1v1h-1ZM51 6h1v1h-1ZM52 6h1v1h-1ZM53 6h1v1h-1ZM54 6h1v1h-1ZM58 2h1v1h-1ZM59 2h1v1h-1ZM60 2h1v1h-1ZM61 2h1v1h-1ZM57 3h1v1h-1ZM58 4h1v1h-1ZM59 4h1v1h-1ZM60 4h1v1h-1ZM61 5h1v1h-1ZM57 6h1v1h-1ZM58 6h1v1h-1ZM59 6h1v1h-1ZM60 6h1v1h-1Z"/></svg></h1><button id="review" class="soft">Review (0) ↓</button></div></header>
 <div class="row" id="shiftBar"><label class="grow" style="margin:0"><input aria-label="Shift start date" type="date" id="day" style="margin:0" required></label><select id="shift" hidden><option>PM</option><option>AM</option></select><button data-shift="AM">AM</button><button data-shift="PM">PM</button></div>
 <p id="range"></p>
+<div class="hTabs"><button id="hOpen" aria-haspopup="dialog">NICU endorsement</button><button id="hMove" aria-haspopup="dialog">Transfer updates</button></div>
 <div class="layout"><form id="f" autocomplete="off">
 <div class="split"><h2 id="formTitle">New patient</h2><button type="button" id="discard" hidden>Discard draft</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
 <select id="cat" hidden></select><div id="cats" role="group" aria-label="Category"></div>
@@ -132,5 +168,71 @@ dialog#wheel[open]{display:flex;flex-direction:column}
 <p>Check against the chart before applying.</p><a target="_blank" rel="noopener noreferrer" href="https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2017/05/methods-for-estimating-the-due-date">ACOG 700 · Dating guide ↗</a></div></div>
 <footer><div id="mobileAge"></div><button type="button" id="clearWheel">Reset</button><button class="primary" id="applyAge" type="button" disabled>Use AOG</button></footer>
 </dialog>
-<script src="er.js?v=dx1"></script>
+<dialog id="handoff" aria-labelledby="hTitle">
+<header class="split"><h2 id="hTitle">NICU endorsement</h2><button type="button" id="hClose" autofocus>Close ×</button></header>
+<div id="hScroll">
+<div class="hTabs"><button id="hNICU">NICU endorsement</button><button id="hTransfer">Transfer updates</button></div>
+<div class="hSource">
+<div class="row"><select class="grow" id="hDraft" aria-label="Saved endorsement drafts"></select><button id="hNew">＋ New</button></div>
+<select id="hImport" aria-label="Start a separate draft from ER"></select>
+<p>ER details are copied once. Check them against the chart. Closing keeps this draft with your shift.</p>
+</div>
+<div id="hClinical">
+<div class="hGrid">
+<div>
+<fieldset><legend>Patient info</legend>
+<label>Name<input id="hn" autocomplete="off" placeholder="Surname, first name"></label>
+<div class="hPair"><label>Age / CS<input id="ha" placeholder="Age/F, civil status"></label>
+<label>Accommodation<input id="hc" list="hClass"></label></div>
+<datalist id="hClass"><option>Service</option><option>Pay</option><option>Private</option></datalist>
+<label>Address<input id="had"></label>
+<label>Chief complaint<input id="hcc"></label>
+</fieldset>
+<fieldset><legend>OB history</legend>
+<label>OB score<input id="hgp" placeholder="G_P_"></label>
+<label>Pregnancies · one per line<textarea id="hhx" rows="3" placeholder="G1 - Year, sex, term, delivery, weight, place"></textarea></label>
+<button id="hCurrent" type="button">＋ Current pregnancy</button>
+<label>Maternal risk factors<textarea id="hrisk" rows="2"></textarea></label>
+</fieldset>
+<fieldset><legend>Laboratory results</legend>
+<div class="hPair"><label>BT<input id="hbt"></label><label>HbsAg<input id="hhb"></label><label>RPR<input id="hrpr"></label><label>Lab test<input id="hlab"></label></div>
+</fieldset>
+</div><div>
+<fieldset><legend>Fetal assessment</legend>
+<div class="hPair"><label>FH · cm<input id="hfh" inputmode="decimal"></label><label>FHB · bpm<input id="hfhr" inputmode="numeric"></label></div>
+<label>sEFW · include unit or status<input id="hefw"></label>
+</fieldset>
+<fieldset><legend>Internal examination</legend>
+<div class="hPair"><label>Dilation · cm<input id="hdil" inputmode="decimal"></label><label>Effacement · %<input id="heff" inputmode="numeric"></label></div>
+<div class="hPair"><label>Station<input id="hst" placeholder="− / 0 / +"></label><label>Presentation<input id="hpres" list="hPositions"></label></div>
+<datalist id="hPositions"><option>Cephalic</option><option>Breech</option><option>Transverse</option></datalist>
+<label>Bag of waters<input id="hbow" list="hMembranes"></label>
+<datalist id="hMembranes"><option>Intact BOW</option><option>Ruptured BOW</option></datalist>
+</fieldset>
+<fieldset><legend>Assessment &amp; plan</legend>
+<label>Assessment<textarea id="hassess" rows="4"></textarea></label>
+<label>Plan<textarea id="hplan" rows="2"></textarea></label>
+<button id="hToLR">Use TO LR</button>
+<label>Message heading<input id="hheading" placeholder="ER to LR 🤰"></label>
+</fieldset>
+</div></div>
+<label id="hPreviewLabel">Review endorsement<textarea readonly id="hPreview" rows="12"></textarea></label>
+<p>Blank fields are omitted. Review the patient, results and plan before copying.</p>
+</div>
+<div id="hJourney" hidden>
+<label>Patient surname<input id="hsurname" placeholder="Enter full surname"></label>
+<div class="hPair">
+<label>From<input id="hfrom" list="hUnits"></label><label>To<input id="hto" list="hUnits" placeholder="Unit"></label>
+</div>
+<datalist id="hUnits"><option>ER</option><option>LR</option><option>SGW</option><option>NICU</option><option>Ward</option><option>OR</option></datalist>
+<div class="chips" id="hDestinations"></div>
+<label>Greeting<select id="hgreet"><option value="">Auto · Manila time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label>
+<p>Check the route and copy only the current stage. Nothing is sent automatically.</p>
+<div id="hMessages"></div>
+</div>
+<button id="hDelete">Remove this draft</button>
+</div>
+<footer><p id="hStatus" role="status"></p><div class="row" id="hActions"><button id="hReview">Review ↓</button><button id="hCopy" class="primary grow">Copy endorsement</button></div></footer>
+</dialog>
+<script src="er.js?v=nicu1"></script>
 </html>

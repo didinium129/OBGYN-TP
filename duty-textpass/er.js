@@ -9,6 +9,179 @@ const buttons=(id,names,fn)=>names.forEach((name,k)=>{
  const b=document.createElement('button')
  b.type='button';b.textContent=name;b.onclick=()=>fn(name,k);$(id).append(b)
 })
+// Endorsements are independent copies. Never infer findings or advance a transfer.
+const handoff=$('handoff')
+let notes=[],activeNote=-1,journey=false
+const noteKeys='n a c ad cc gp hx risk bt hb rpr lab fh fhr efw dil eff st pres bow assess plan heading surname from to greet'.split(' ')
+const blankNote=()=>({heading:'ER to LR 🤰',from:'ER'})
+const valueOf=(note,k)=>String(note[k]??'').trim()
+const hBold=(text,base=0x1d400)=>text.toUpperCase().replace(/[A-Z]/g,c=>String.fromCodePoint(base+c.charCodeAt(0)-65))
+function nicuMessage(note){
+ const v=k=>valueOf(note,k)
+ const lines=(...items)=>items.filter(Boolean).join('\n')
+ const group=(name,text)=>text?lines(hBold(name),text):''
+ const field=(key,title)=>v(key)?title+': '+v(key):''
+ const unit=(key,suffix)=>v(key)&&/^\d+(?:[.,]\d+)?$/.test(v(key))?v(key)+suffix:v(key)
+ const ie=(key,suffix,word)=>v(key)&&/^[\d., –-]+(?:cm|%)?$/i.test(v(key))?unit(key,suffix)+' '+word:v(key)
+ const score=lines(v('gp')&&hBold('OB SCORE')+': '+v('gp'),v('hx'))
+ return [
+ v('heading'),
+ group('PATIENT INFO',lines(field('n','Name'),field('a','Age/CS'),field('c','Accommodation'),field('ad','Address'))),
+ group('CHIEF COMPLAINT',v('cc')),
+ v('gp')?score:group('OB SCORE:',v('hx')),
+ group('MATERNAL RISK FACTORS:',v('risk')),
+ lines(field('bt','BT'),field('hb','HbsAg'),field('rpr','RPR'),field('lab','Lab test')),
+ lines(v('fh')&&'FH: '+unit('fh',' cm'),v('fhr')&&'FHB: '+unit('fhr',' bpm'),field('efw','sEFW')),
+ group('IE:',lines(ie('dil',' cm','dilated'),ie('eff','%','effaced'),field('st','St'),v('pres'),v('bow'))),
+ group('ASSESSMENT',v('assess')),group('PLAN',v('plan'))
+ ].filter(Boolean).join('\n\n')
+}
+const manilaHour=()=>new Date(Date.now()+8*3600000).getUTCHours()
+function transferMessages(note,hour=manilaHour()){
+ const v=k=>valueOf(note,k)
+ const patient=v('surname').toUpperCase()
+ const src=v('from').toUpperCase(),dest=v('to').toUpperCase()
+ if(!patient||!dest)return ['','','']
+ const greeting=(v('greet')||(hour<12?'morning':hour<18?'afternoon':'evening')).toLowerCase()
+ const to=hBold(dest,0x1d5d4),route=hBold(src,0x1d5d4)+' ➤ '+to
+ const msg=(icon,text)=>icon+' Good '+greeting+', Docs.\nPatient '+patient+' '+text+'.\nThank you, Docs.'
+ const ok=src&&src!==dest
+ return [ok?msg('🚦🚑','is now being prepared for transfer from '+route):'',
+ ok?msg('🚑💨','is now wheeling in from '+route):'',
+ src===dest?'':msg('📍✅','has arrived at '+to)]
+}
+function surnameOf(s){
+ return s.includes(',')?s.split(',')[0].trim():/\s/.test(s.trim())?'':s.trim()
+}
+function fromER([category,,name,age,dx]){
+ const gp=dx.match(/^G\d+\s*P\d+(?:\s*\(\d{4}\))?/i)
+ return {...blankNote(),n:name.toUpperCase(),surname:surnameOf(name).toUpperCase(),a:age,
+ c:['Service','Pay'][category]||'',assess:dx,gp:gp?.[0]||''}
+}
+function readNote(){
+ return Object.fromEntries(noteKeys.map(k=>[k,$('h'+k).value]))
+}
+function listNotes(){
+ const list=$('hDraft')
+ list.replaceChildren()
+ notes.forEach((n,i)=>list.add(new Option((i+1)+' · '+(n.n||n.surname||'Unnamed draft'),i)))
+ if(activeNote<0)list.add(new Option('New draft',-1))
+ list.value=String(activeNote)
+}
+function previewNote(){
+ const note=readNote()
+ $('hPreview').value=nicuMessage(note)
+ $('hCopy').disabled=!note.n.trim()||!noteKeys.slice(1,noteKeys.indexOf('heading')).some(k=>valueOf(note,k))
+ const messages=transferMessages(note)
+ messages.forEach((text,i)=>{
+  $('hMsg'+i).value=text
+  $('hBtn'+i).disabled=!text
+ })
+ $('hStatus').textContent=journey&&!messages[2]?'Enter a surname and destination. Check that the units differ.':!journey&&$('hCopy').disabled?'Enter a name and endorsement details.':''
+}
+function switchNote(i,seed){
+ activeNote=i
+ const note=seed||notes[i]||blankNote()
+ for(const k of noteKeys)$('h'+k).value=note[k]??''
+ listNotes()
+ previewNote()
+ $('hScroll').scrollTop=0
+}
+function updateNote(){
+ const note=readNote()
+ if(activeNote<0)activeNote=notes.length
+ notes[activeNote]=note
+ listNotes()
+ previewNote()
+}
+function setPane(transfer){
+ journey=transfer
+ $('hClinical').hidden=$('hActions').hidden=transfer
+ $('hJourney').hidden=!transfer
+ $('hNICU').setAttribute('aria-pressed',!transfer)
+ $('hTransfer').setAttribute('aria-pressed',transfer)
+ $('hTitle').textContent=transfer?'Transfer updates':'NICU endorsement'
+ $('hScroll').scrollTop=0
+ previewNote()
+}
+function openHandoff(transfer){
+ const picker=$('hImport')
+ picker.replaceChildren()
+ picker.add(new Option('Start from ER…',''))
+ if($('patient').value.trim())picker.add(new Option('Current entry · '+$('patient').value.trim(),'current'))
+ rows.forEach((r,i)=>picker.add(new Option(groups[r[0]]+' · '+r[2]+' '+r[3],i)))
+ picker.value=''
+ picker.hidden=picker.options.length<2
+ switchNote(activeNote)
+ setPane(transfer)
+ handoff.showModal()
+ $('hScroll').scrollTop=0
+}
+async function copyNote(area){
+ const text=area.value
+ if(!text)return
+ try{
+  await navigator.clipboard.writeText(text)
+  if(area.value===text)$('hStatus').textContent='Copied ✓'
+ }catch{
+  area.focus();area.select();$('hStatus').textContent='Select and copy the preview manually.'
+ }
+}
+function initHandoff(){
+ $('hOpen').onclick=()=>openHandoff(false)
+ $('hMove').onclick=()=>openHandoff(true)
+ $('hClose').onclick=()=>handoff.close()
+ $('hNICU').onclick=()=>setPane(false)
+ $('hTransfer').onclick=()=>setPane(true)
+ $('hNew').onclick=()=>switchNote(-1)
+ $('hDraft').onchange=e=>switchNote(+e.target.value)
+ $('hImport').onchange=e=>{
+  const id=e.target.value
+  if(!id)return
+  const row=id==='current'?[...fields.slice(0,4).map(x=>x.value.trim()),diagnosis()]:rows[+id]
+  e.target.value=''
+  notes.push(fromER(row));switchNote(notes.length-1)
+  $('hStatus').textContent='New draft from ER. Verify the copied details.'
+ }
+ $('hDelete').onclick=()=>{
+  if(activeNote>=0&&!confirm('Remove this endorsement and its transfer draft? The shift list stays unchanged.'))return
+  if(activeNote>=0)notes.splice(activeNote,1)
+  switchNote(-1)
+ }
+ for(const k of noteKeys)$('h'+k).oninput=()=>{
+  if(k==='n')$('hsurname').value=surnameOf($('hn').value)
+  updateNote()
+ }
+ $('hCurrent').onclick=()=>{
+  const g=$('hgp').value.trim().match(/^G(\d+)(?=P|\b)/i)
+  const n=g&&Number(g[1])
+  if(!n){$('hStatus').textContent='Enter the OB score first.';$('hgp').focus();return}
+  const a=$('hhx'),line='G'+n+' - Current Pregnancy'
+  if(new RegExp('^\\s*G'+n+'\\b','im').test(a.value)){$('hStatus').textContent='There is already a G'+n+' entry.';return}
+  a.value=[a.value.trimEnd(),line].filter(Boolean).join('\n');updateNote()
+ }
+ $('hToLR').onclick=()=>{
+  if($('hplan').value.trim()&&!confirm('Replace the current plan with TO LR?'))return
+  $('hplan').value='TO LR';updateNote()
+ }
+ $('hReview').onclick=()=>$('hPreviewLabel').scrollIntoView({block:'start'})
+ $('hCopy').onclick=()=>copyNote($('hPreview'))
+ buttons('hDestinations',['LR','SGW','NICU','Ward','OR'],name=>{$('hto').value=name;updateNote()})
+ ;['Preparing','Wheeling in','Arrived'].forEach((name,i)=>{
+  const box=document.createElement('div'),label=document.createElement('label'),area=document.createElement('textarea'),btn=document.createElement('button')
+  box.className='hMessage';label.textContent=(i+1)+' · '+name
+  area.id='hMsg'+i;area.readOnly=true;area.placeholder='Complete the transfer details above.'
+  btn.id='hBtn'+i;btn.type='button';btn.textContent='Copy · '+name
+  btn.onclick=()=>{
+   const next=transferMessages(readNote())[i]
+   if(next!==area.value){previewNote();$('hStatus').textContent='Greeting updated. Review and copy again.';return}
+   copyNote(area)
+  }
+  label.append(area);box.append(label,btn);$('hMessages').append(box)
+ })
+}
+if(handoff)initHandoff()
+
 const DAY=86400000
 const manilaDate=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10)
 const dayNumber=v=>Date.parse(v+'T00:00:00Z')/DAY
@@ -304,8 +477,8 @@ $('out').value=msg
 }
 $('shift').onchange=$('day').onchange=render
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied ✓'}catch{$('out').focus();$('out').select();$('copy').textContent='Select and copy the preview manually'}}
-$('clearAll').onclick=()=>{if(confirm('Clear all entries and unfinished notes?')){rows=[];reset()}}
+$('clearAll').onclick=()=>{if(confirm('Clear this shift, all endorsements, transfer drafts and unfinished entries?')){rows=[];notes=[];activeNote=-1;reset()}}
 render()
-function snapshot(){return {rows,edit,wheel:hasDates()?readWheel():null,ob:nums.map(e=>e.value),values:fields.map(e=>e.value),day:$('day').value,shift:$('shift').value}}
-function restore(s){loadWheel(s.wheel);nums.forEach((e,j)=>e.value=s.ob?.[j]||'');if(modern)$('helper').open=nums.some(e=>e.value);rows=s.rows;edit=s.edit;fields.forEach((e,j)=>e.value=s.values[j]);category();$('day').value=s.day;$('shift').value=s.shift;$('cancel').hidden=edit<0;$('add').textContent=edit<0?'＋ Add patient':'Save changes';render()}
+function snapshot(){return {rows,edit,notes,activeNote,wheel:hasDates()?readWheel():null,ob:nums.map(e=>e.value),values:fields.map(e=>e.value),day:$('day').value,shift:$('shift').value}}
+function restore(s){notes=Array.isArray(s.notes)?s.notes:[];activeNote=Number.isInteger(s.activeNote)&&notes[s.activeNote]?s.activeNote:-1;loadWheel(s.wheel);nums.forEach((e,j)=>e.value=s.ob?.[j]||'');if(modern)$('helper').open=nums.some(e=>e.value);rows=s.rows;edit=s.edit;fields.forEach((e,j)=>e.value=s.values[j]);category();$('day').value=s.day;$('shift').value=s.shift;$('cancel').hidden=edit<0;$('add').textContent=edit<0?'＋ Add patient':'Save changes';render()}
 
