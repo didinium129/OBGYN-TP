@@ -74,7 +74,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'night1':'cozy1');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'room2':'cozy1');el('forms').append(frame)
  })
 }
 async function login(create){
