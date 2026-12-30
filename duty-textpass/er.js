@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id), groups=['🌺 SERVICE','💰PAY','📩 REFERRALS','📞 CONSULTS'],fields=['cat','dept','patient','age','dx'].map($)
+const $=id=>document.getElementById(id), groups=['🌺 SERVICE','💰 PAY','📩 REFERRALS','📞 CONSULTS','🌸 CO-MANAGED','⏳ PENDING'],fields=['cat','dept','patient','age','dx'].map($)
 let rows=[],edit=-1
 const today=new Date(Date.now()+28800000)
 if(today.getUTCHours()<7)today.setUTCDate(today.getUTCDate()-1)
@@ -116,12 +116,93 @@ if(wheel){
  }
  loadWheel()
 }
-function busy(){return hasDates()||fields.slice(2).some(e=>e.value.trim())||($('cat').value==='2'&&$('dept').value.trim())||nums.some(e=>e.value)}
+const phrasesByTopic={
+ 'Labor':['CIL','CNIL','CIBL','Cephalic','Breech','Transverse lie','Face presentation','In labor','In beginning labor','Not in labor','In preterm labor','In threatened preterm labor','PROM','PPROM','Twin pregnancy','Breech-cephalic','Dichorionic-diamniotic twinning'],
+ 'Risks':['GDM-NIR','GDM-IR','Overt DM-IR','Gestational hypertension','Chronic HTN','Preeclampsia','Preeclampsia with severe features','Placenta previa','Placenta previa not in hemorrhage','Placental abruption','Short cervix','Hyperthyroidism not in storm','Advanced maternal age','Teenage pregnancy','S/P previous CS'],
+ 'Early pregnancy':['Pregnancy of unknown location','Threatened abortion','Incomplete abortion','Complete abortion','Ectopic pregnancy','Unruptured ectopic pregnancy','Ruptured tubal pregnancy','Nausea and vomiting of pregnancy','S/P methotrexate therapy'],
+ 'Gyne':['AUB','AUB - T/C ovulatory dysfunction','Endometrial polyp','Endocervical polyp','Myoma uteri','Adnexal mass','Ovarian cyst','Ovarian new growth','Cervical mass','Cervical new growth','R/O pregnancy','R/O gynecologic pathology'],
+ 'Postpartum':['Postpartum','Delivered via NSVD','Delivered via CS','S/P episiotomy and repair','S/P bilateral salpingectomy'],
+ 'Other':['T/C','R/O','S/P','UTI','URTI','VAWC','For medicolegal evaluation','Right','Left']
+}
+const expand={CIL:'Cephalic in labor',CNIL:'Cephalic not in labor',CIBL:'Cephalic in beginning labor',PUL:'Pregnancy of unknown location'}
+const catalog=Object.values(phrasesByTopic).flat()
+const normalize=s=>s.toLowerCase().replace(/[-\s]/g,'')
+function appendFinding(text){
+ const a=$('dx'),v=a.value.trimEnd()
+ const linked=/\b(?:T\/C|R\/O|S\/P)$/i.test(v)||(/\b(?:cephalic|breech|face presentation)$/i.test(v)&&/^(?:not )?in /i.test(text))
+ const sep=!v?'':linked||/[,;:]$/.test(v)?' ':'; '
+ a.value=v+sep+text
+ update()
+}
+function showChoices(topic){
+ const q=normalize($('findDx').value)
+ const names=q?catalog.filter(s=>normalize(s+' '+(expand[s]||'')+' '+(s.startsWith('GDM')?'gestational diabetes':'')+(s==='AUB'?'abnormal uterine bleeding':'')).includes(q)||normalize(Object.keys(expand).find(k=>expand[k]===s)||'').includes(q)):phrasesByTopic[topic]
+ Array.from($('topics').children).forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===topic))
+ $('choices').replaceChildren()
+ if(!names.length)$('choices').textContent='No match. You can type directly in Diagnosis & findings.'
+ buttons('choices',names,appendFinding)
+ $('choices').scrollTop=0
+}
+function formatDx(raw){
+ // Only rewrite complete shorthand fragments. Keep free text and qualifiers intact.
+ const parts=[]
+ for(const token of raw.split(/[,;]\s*/)){
+  let s=token.trim()
+  if(!s)return raw
+  const gp=s.match(/^G(\d+)\s*P(\d+)(?:\s+(\d{4})|\s*\((\d{4})\))?$/i)
+  const ga=s.match(/^(PU\s+)?(\d{1,2})\+([0-6])(?:\s+(?:by )?(LMP|UTZ|US))?$/i)
+  if(gp)s='G'+gp[1]+'P'+gp[2]+(gp[3]||gp[4]?' ('+(gp[3]||gp[4])+')':'')
+  else if(ga)s=(ga[1]?'PU ':'')+ga[2]+' '+ga[3]+'/7 WEEKS AOG'+(ga[4]?' BY '+ga[4].toUpperCase():'')
+  else if(/^(?:GDM|OVERT DM)[ -]+(?:NIR|IR)$/i.test(s))s=s.toUpperCase().replace(/[ -]+(N?IR)$/,'-$1')
+  else if(/^(cephalic|breech|face presentation)$/i.test(parts.at(-1)||'')&&/^(?:not in labor|(?:in )?(?:beginning |preterm |threatened preterm )?labor)$/i.test(s)){
+   parts[parts.length-1]+=' '+(/^(in |not )/i.test(s)?'':'IN ')+s.toUpperCase();continue
+  }else if(Object.hasOwn(expand,s.toUpperCase()))s=expand[s.toUpperCase()]
+  else if(!catalog.some(x=>x.toUpperCase()===s.toUpperCase())&&!/^(?:PU|T\/C|R\/O|S\/P|(?:PU )?\d+ [0-6]\/7 WEEKS AOG(?: BY (?:US|UTZ|LMP))?)$/i.test(s))return raw
+  parts.push(s.toUpperCase())
+ }
+ return parts.join('; ').replace(/^(G\d+P\d+(?: \(\d{4}\))?); /,'$1 ')
+}
+function reviewDx(){
+ const raw=$('dx').value.trim(),line=diagnosis(),flags=[]
+ const match=line.match(/\bG(\d+)\s*P(\d+)(?:\s*\(?(\d{4})\)?)?/i)
+ if(match){
+  const [,g,p,t]=match
+  if(+p>+g)flags.push('Parity exceeds gravidity.')
+  if(t&&+p!==Number(t[0])+Number(t[1]))flags.push('Check parity against the term and preterm counts in TPAL.')
+  if(t&&![+g,+g-1].includes(+t[0]+ +t[1]+ +t[2]))flags.push('Check gravidity against TPAL and current pregnancy status.')
+ }
+ const age=parseInt($('age').value,10)
+ if(age>=20&&/teenage pregnancy/i.test(line))flags.push('Check age against the teenage pregnancy label.')
+ if(/\b\d+\s*\+\s*(?:[7-9]|\d{2,})\b|\b(?:[7-9]|\d{2,})\/7\b/.test(raw))flags.push('Check AOG days (0–6).')
+ if((line.match(/\b(?:AOG|\d{1,2}\+[0-6])\b/gi)||[]).length>1)flags.push('Multiple gestational ages. Verify dating before saving.')
+ if(/\bGDM[- ]IR\b/i.test(line)&&/\bGDM[- ]NIR\b/i.test(line))flags.push('Check the conflicting GDM labels.')
+ if(/\b(CNIL|not in labor)\b/i.test(line)&&/\b(CIL|CIBL|CBIL|in (?:beginning |preterm )?labor)\b/i.test(line.replace(/not in labor/gi,'')))flags.push('Check conflicting labor statuses.')
+ $('checks').hidden=!flags.length;$('checks').textContent=flags.join(' ')
+ const proposed=raw&&!raw.includes('\n')?formatDx(raw):''
+ $('proposal').hidden=!proposed||proposed===raw||raw===declined
+ $('suggested').textContent=proposed
+ return flags
+}
+let declined=''
+function initBuilder(){
+ buttons('phrases',['PU','CIL','CNIL','CIBL','T/C','R/O','S/P'],appendFinding)
+ buttons('topics',Object.keys(phrasesByTopic),topic=>{$('findDx').value='';showChoices(topic)})
+ $('findDx').oninput=()=>showChoices('Labor')
+ $('findDx').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+ showChoices('Labor')
+ $('acceptDx').onclick=()=>{$('dx').value=$('suggested').textContent;update()}
+ $('keepDx').onclick=()=>{declined=$('dx').value.trim();update()}
+}
+
+function busy(){return hasDates()||fields.slice(2).some(e=>e.value.trim())||(['2','4'].includes($('cat').value)&&$('dept').value.trim())||nums.some(e=>e.value)}
 function diagnosis(){
  const [g,p,t,w,d]=nums.map(e=>e.value)
  const history=(g?'G'+g:'')+(p?'P'+p:'')+(t?' ('+t+')':'')
- const aog=w?(applied?'':'Pregnancy Uterine ')+w+(d?' '+d+'/7':'')+' weeks AOG'+(applied?' by '+applied:''):''
- return [history.trim(),aog,$('dx').value.trim()].filter(Boolean).join(', ')
+ const aog=w?w+(d?' '+d+'/7':'')+' weeks AOG'+(applied?' by '+applied:''):''
+ const note=$('dx').value.trim()
+ const pu=aog&&/^PU(?:$|[,; ]+)/i.test(note)
+ return [history.trim(),(pu?'PU ':'')+aog].filter(Boolean).join(' ')+
+  ((history.trim()||aog)&&(!pu||note.length>2)?'; ':'')+(pu?note.replace(/^PU[,; ]*/i,''):note)
 }
 function update(){
  if(!modern)return
@@ -131,8 +212,9 @@ function update(){
  $('range').textContent=pm?'7 PM – 7 AM next day · Manila':'7 AM – 7 PM · Manila'
  $('formTitle').textContent=edit<0?'New patient':'Edit patient'
  $('review').textContent='Review ('+rows.length+') ↓'
- $('stats').textContent=rows.length?['Service','Pay','Referrals','Consults'].map((n,k)=>n+' '+rows.filter(r=>+r[0]===k).length).join(' · '):'Added patients will appear here.'
+ $('stats').textContent=rows.length?['Service','Pay','Referrals','Consults','Co-managed','Pending'].map((n,k)=>n+' '+rows.filter(r=>+r[0]===k).length).join(' · '):'Added patients will appear here.'
  $('discard').hidden=edit>=0||!pending
+ if($('builder'))reviewDx()
  $('draft').hidden=!diagnosis()
  $('draft').textContent=diagnosis()
  $('copy').disabled=!$('day').value||edit>=0||!rows.length||!!pending
@@ -141,9 +223,9 @@ function update(){
 }
 if(modern){
  if(today.getUTCHours()>=7&&today.getUTCHours()<19)$('shift').value='AM'
- buttons('cats',['Service','Pay','Referrals','Consults'],(_,k)=>{
+ buttons('cats',['Service','Pay','Referrals','Consults','Co-managed','Pending'],(_,k)=>{
   $('cat').value=String(k);category();update()
-  if(k===2)$('dept').focus()
+  if(k===2||k===4)$('dept').focus()
  })
  buttons('services',['IM','Surgery','Pedia','FM'],name=>{$('dept').value=name;update();$('patient').focus()})
  document.querySelectorAll('[data-shift]').forEach(b=>b.onclick=()=>{$('shift').value=b.dataset.shift;render()})
@@ -158,19 +240,15 @@ if(modern){
   const a=$('age'), letters=a.inputMode==='numeric'
   a.inputMode=letters?'text':'numeric';$('keyboard').textContent=letters?'123':'ABC';a.focus()
  }
- buttons('phrases',['Cephalic','Breech','In labor','CNIL',';'],name=>{
-  const a=$('dx'),v=a.value.trimEnd()
-  a.value=v+(v&&name!==';'?(/[,;.]$/.test(v)?' ':', '):'')+name+(name===';'?' ':'')
-  update();a.focus();a.setSelectionRange(a.value.length,a.value.length)
- })
+ if($('builder'))initBuilder()
  $('f').oninput=update
  $('review').onclick=()=>$('roster').scrollIntoView()
  $('discard').onclick=()=>{if(confirm('Discard this unfinished entry?'))reset()}
  nums.forEach((e,j)=>e.oninput=()=>{if(j>=3&&applied){applied='';paintWheel()}e.value=e.value.replace(/[^0-9]/g,'')})
 }
-function category(){$('dept').hidden=$('cat').value!='2';if(modern)$('referral').hidden=$('dept').hidden}
+function category(){$('dept').hidden=!['2','4'].includes($('cat').value);if(modern)$('referral').hidden=$('dept').hidden}
 $('cat').onchange=category
-function reset(){edit=-1;loadWheel();nums.forEach(e=>e.value='');if(modern)$('helper').open=false;fields.slice(1).forEach(e=>e.value='');$('cancel').hidden=true;$('add').textContent='＋ Add patient';render()}
+function reset(){declined='';if($('builder')){$('builder').open=false;$('findDx').value='';showChoices('Labor')}edit=-1;loadWheel();nums.forEach(e=>e.value='');if(modern)$('helper').open=false;fields.slice(1).forEach(e=>e.value='');$('cancel').hidden=true;$('add').textContent='＋ Add patient';render()}
 $('cancel').onclick=reset
 $('f').onsubmit=e=>{
 e.preventDefault()
@@ -184,9 +262,10 @@ if(modern){
   showWheel();$('notice').textContent='Apply the calculated age or reset the wheel to use a manual diagnosis.';return
  }
  if(applied&&/\b(?:AOG|weeks?)\b/i.test(r[4])&&!confirm('The diagnosis also mentions gestational age. Keep both?'))return
+ if($('builder')&&reviewDx().length&&!confirm($('checks').textContent+' Save as entered?'))return
  if(applied)r[5]={wheel:readWheel(),ob:nums.map(e=>e.value),dx:r[4]}
  r[4]=diagnosis()
- if(r[0]!=='2')r[1]=''
+ if(!['2','4'].includes(r[0]))r[1]=''
 }
 rows[edit<0?rows.length:edit]=r
 reset();$('patient').focus()
@@ -207,10 +286,10 @@ let n=0
 rows.forEach(([c,s,p,h,x],i)=>{
 if(c!=k)return
 if(!n)msg+='\n\n'+g
-let title=(k==2&&s?s.toUpperCase()+': ':'')+p.toUpperCase()+' '+h.toUpperCase()
+let title=((k==2||k==4)&&s?s.toUpperCase()+': ':'')+p.toUpperCase()+' '+h.toUpperCase()
 msg+=(n?'\n\n':'\n')+'✅ '+(++n)+'. '+title+'\n'+x
 let item=document.createElement('article'),bar=document.createElement('div')
-item.textContent=(modern?['🌺','💰','📩','📞'][k]:g.split(' ')[0])+' '+title
+item.textContent=(modern?['🌺','💰','📩','📞','🌸','⏳'][k]:g.split(' ')[0])+' '+title
 if(modern){const note=document.createElement('p');note.textContent=x;item.append(note)}
 for(let name of ['Edit','Remove']){
 let btn=document.createElement('button');btn.textContent=name;btn.disabled=edit>=0
@@ -229,3 +308,4 @@ $('clearAll').onclick=()=>{if(confirm('Clear all entries and unfinished notes?')
 render()
 function snapshot(){return {rows,edit,wheel:hasDates()?readWheel():null,ob:nums.map(e=>e.value),values:fields.map(e=>e.value),day:$('day').value,shift:$('shift').value}}
 function restore(s){loadWheel(s.wheel);nums.forEach((e,j)=>e.value=s.ob?.[j]||'');if(modern)$('helper').open=nums.some(e=>e.value);rows=s.rows;edit=s.edit;fields.forEach((e,j)=>e.value=s.values[j]);category();$('day').value=s.day;$('shift').value=s.shift;$('cancel').hidden=edit<0;$('add').textContent=edit<0?'＋ Add patient':'Save changes';render()}
+

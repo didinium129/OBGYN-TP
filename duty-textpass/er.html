@@ -75,21 +75,41 @@ dialog#wheel[open]{display:flex;flex-direction:column}
  #wheel #chartDate summary:before{display:none}
 }
 @media(max-height:440px){#wheel>header,#wheel>footer{padding-block:5px}#wheel button,#wheel #applyAge{min-height:38px}}
+#cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cats button{font-size:clamp(11px,3.3vw,14px)}
+#builder summary{font-size:14px}
+#topics,#choices,#phrases{gap:8px;margin:10px 0}
+#topics button,#choices button,#phrases button{min-height:42px;overflow-wrap:anywhere;max-width:100%}
+#topics button[aria-pressed=true],#acceptDx{background:#15565e;color:white}
+#choices{border-top:1px solid #b2d8d4;padding-top:12px;max-height:34vh;overflow:auto;padding-bottom:6px}
+#choices button{background:white;color:#154165;text-align:left}
+#checks,#proposal{margin:12px 0;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+#checks{background:#fff4d7;color:#744307}
+#proposal{background:#e7f6f4;color:#115452}
+#suggested{white-space:pre-wrap;font-size:15px;line-height:1.55;color:#173352}
 </style><header class="scene"><div><small>OB–GYN / Admissions</small><h1 aria-label="ER Textpass"><svg aria-hidden="true" viewBox="0 0 62 8" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v1h-1ZM1 0h1v1h-1ZM2 0h1v1h-1ZM3 0h1v1h-1ZM4 0h1v1h-1ZM0 1h1v1h-1ZM0 2h1v1h-1ZM0 3h1v1h-1ZM1 3h1v1h-1ZM2 3h1v1h-1ZM3 3h1v1h-1ZM0 4h1v1h-1ZM0 5h1v1h-1ZM0 6h1v1h-1ZM1 6h1v1h-1ZM2 6h1v1h-1ZM3 6h1v1h-1ZM4 6h1v1h-1ZM6 0h1v1h-1ZM7 0h1v1h-1ZM8 0h1v1h-1ZM9 0h1v1h-1ZM6 1h1v1h-1ZM10 1h1v1h-1ZM6 2h1v1h-1ZM10 2h1v1h-1ZM6 3h1v1h-1ZM7 3h1v1h-1ZM8 3h1v1h-1ZM9 3h1v1h-1ZM6 4h1v1h-1ZM8 4h1v1h-1ZM6 5h1v1h-1ZM9 5h1v1h-1ZM6 6h1v1h-1ZM10 6h1v1h-1ZM15 0h1v1h-1ZM16 0h1v1h-1ZM17 0h1v1h-1ZM18 0h1v1h-1ZM19 0h1v1h-1ZM17 1h1v1h-1ZM17 2h1v1h-1ZM17 3h1v1h-1ZM17 4h1v1h-1ZM17 5h1v1h-1ZM17 6h1v1h-1ZM22 2h1v1h-1ZM23 2h1v1h-1ZM24 2h1v1h-1ZM21 3h1v1h-1ZM25 3h1v1h-1ZM21 4h1v1h-1ZM22 4h1v1h-1ZM23 4h1v1h-1ZM24 4h1v1h-1ZM25 4h1v1h-1ZM21 5h1v1h-1ZM22 6h1v1h-1ZM23 6h1v1h-1ZM24 6h1v1h-1ZM25 6h1v1h-1ZM27 2h1v1h-1ZM31 2h1v1h-1ZM28 3h1v1h-1ZM30 3h1v1h-1ZM29 4h1v1h-1ZM28 5h1v1h-1ZM30 5h1v1h-1ZM27 6h1v1h-1ZM31 6h1v1h-1ZM34 1h1v1h-1ZM33 2h1v1h-1ZM34 2h1v1h-1ZM35 2h1v1h-1ZM36 2h1v1h-1ZM34 3h1v1h-1ZM34 4h1v1h-1ZM34 5h1v1h-1ZM37 5h1v1h-1ZM35 6h1v1h-1ZM36 6h1v1h-1ZM39 2h1v1h-1ZM40 2h1v1h-1ZM41 2h1v1h-1ZM42 2h1v1h-1ZM39 3h1v1h-1ZM43 3h1v1h-1ZM39 4h1v1h-1ZM43 4h1v1h-1ZM39 5h1v1h-1ZM40 5h1v1h-1ZM41 5h1v1h-1ZM42 5h1v1h-1ZM39 6h1v1h-1ZM39 7h1v1h-1ZM46 2h1v1h-1ZM47 2h1v1h-1ZM48 2h1v1h-1ZM49 3h1v1h-1ZM46 4h1v1h-1ZM47 4h1v1h-1ZM48 4h1v1h-1ZM49 4h1v1h-1ZM45 5h1v1h-1ZM49 5h1v1h-1ZM46 6h1v1h-1ZM47 6h1v1h-1ZM48 6h1v1h-1ZM49 6h1v1h-1ZM52 2h1v1h-1ZM53 2h1v1h-1ZM54 2h1v1h-1ZM55 2h1v1h-1ZM51 3h1v1h-1ZM52 4h1v1h-1ZM53 4h1v1h-1ZM54 4h1v1h-1ZM55 5h1v1h-1ZM51 6h1v1h-1ZM52 6h1v1h-1ZM53 6h1v1h-1ZM54 6h1v1h-1ZM58 2h1v1h-1ZM59 2h1v1h-1ZM60 2h1v1h-1ZM61 2h1v1h-1ZM57 3h1v1h-1ZM58 4h1v1h-1ZM59 4h1v1h-1ZM60 4h1v1h-1ZM61 5h1v1h-1ZM57 6h1v1h-1ZM58 6h1v1h-1ZM59 6h1v1h-1ZM60 6h1v1h-1Z"/></svg></h1><button id="review" class="soft">Review (0) ↓</button></div></header>
 <div class="row" id="shiftBar"><label class="grow" style="margin:0"><input aria-label="Shift start date" type="date" id="day" style="margin:0" required></label><select id="shift" hidden><option>PM</option><option>AM</option></select><button data-shift="AM">AM</button><button data-shift="PM">PM</button></div>
 <p id="range"></p>
 <div class="layout"><form id="f" autocomplete="off">
 <div class="split"><h2 id="formTitle">New patient</h2><button type="button" id="discard" hidden>Discard draft</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
 <select id="cat" hidden></select><div id="cats" role="group" aria-label="Category"></div>
-<div id="referral" hidden><label>Referring service<input id="dept" placeholder="Type service" hidden></label><div class="chips" id="services"></div></div>
+<div id="referral" hidden><label>Referring or co-managing service<input id="dept" placeholder="Type service" hidden></label><div class="chips" id="services"></div></div>
 <label>Patient name<input id="patient" placeholder="Surname, first name" autocapitalize="characters" spellcheck="false" enterkeyhint="next" required></label>
 <label for="age">Age / status</label><div class="row" style="margin-top:5px"><input id="age" class="grow" placeholder="31 or 31/M" required inputmode="numeric"><button type="button" id="keyboard" aria-label="Switch between letters and numbers">ABC</button><button type="button" data-status="S">/S</button><button type="button" data-status="M">/M</button></div>
 <details id="helper"><summary>OB details · G/P, TPAL &amp; AOG</summary>
 <div class="ob"><label>G<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>P<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>TPAL<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="TPAL"></label><label>Weeks<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>Days<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder="0–6"></label></div>
-<p>Leave unknown fields blank.</p></details>
+<p>Leave unknown fields blank. Tap PU below only if documented.</p></details>
 <button type="button" id="openWheel" aria-haspopup="dialog" aria-controls="wheel"><span>OB wheel · AOG &amp; EDD<small id="wheelStatus"></small></span></button>
-<label>Diagnosis &amp; findings<textarea required id="dx" rows="3" placeholder="Type or paste the diagnosis"></textarea></label>
+<label>Diagnosis &amp; findings<textarea required id="dx" rows="3" placeholder="e.g. G2P1 1001, PU 38+4 LMP, CIL, GDM NIR"></textarea></label>
 <div id="phrases" class="chips"></div>
+<details id="builder"><summary>Diagnosis builder</summary>
+<p>Tap to append documented findings. Use T/C or R/O before a suspected condition.</p>
+<input id="findDx" type="search" aria-label="Search diagnosis phrases" placeholder="Search GDM, ectopic, AUB…" autocomplete="off">
+<div id="topics" class="chips"></div><div id="choices" class="chips"></div>
+</details>
+<p id="checks" role="status" hidden></p>
+<div id="proposal" hidden><strong>Suggested wording</strong><p id="suggested"></p>
+<button type="button" id="acceptDx">Use wording</button> <button type="button" id="keepDx">Keep original</button></div>
 <p id="draft" hidden></p><p id="notice" role="status"></p>
 <button id="add" class="primary" style="margin-top:10px">＋ Add patient</button>
 </form>
@@ -112,5 +132,5 @@ dialog#wheel[open]{display:flex;flex-direction:column}
 <p>Check against the chart before applying.</p><a target="_blank" rel="noopener noreferrer" href="https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2017/05/methods-for-estimating-the-due-date">ACOG 700 · Dating guide ↗</a></div></div>
 <footer><div id="mobileAge"></div><button type="button" id="clearWheel">Reset</button><button class="primary" id="applyAge" type="button" disabled>Use AOG</button></footer>
 </dialog>
-<script src="er.js?v=room2"></script>
+<script src="er.js?v=dx1"></script>
 </html>
