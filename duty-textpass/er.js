@@ -9,11 +9,97 @@ const buttons=(id,names,fn)=>names.forEach((name,k)=>{
  const b=document.createElement('button')
  b.type='button';b.textContent=name;b.onclick=()=>fn(name,k);$(id).append(b)
 })
-function busy(){return fields.slice(2).some(e=>e.value.trim())||($('cat').value==='2'&&$('dept').value.trim())||nums.some(e=>e.value)}
+const DAY=86400000
+const manilaDate=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10)
+const dayNumber=v=>Date.parse(v+'T00:00:00Z')/DAY
+const displayDay=n=>new Date(n*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+const ageText=n=>Math.floor(n/7)+' '+n%7+'/7 weeks'
+function datePregnancy({asOf,lmp,unsure,scan,sw,sd,fixed}){
+ const at=dayNumber(asOf),L=dayNumber(lmp),S=dayNumber(scan)
+ const hold=(reason,lines=[])=>({reason,lines})
+ if(!Number.isInteger(at))return hold('Choose the date for AOG.')
+ const lines=[]
+ function result(source,age,reason){
+  if(!Number.isInteger(age)||age<0||age>314)return hold('Check dates. The calculated AOG is outside the wheel range (0–44 6/7 weeks).')
+  return {age,source,reason,lines,edd:at+280-age}
+ }
+ if(fixed)return result('Chart EDD',at+280-dayNumber(fixed),'Using the established due date. LMP and scan comparisons are off.')
+ if(!lmp&&!scan&&!sw&&!sd)return hold('Enter LMP, ultrasound date with measured age, or an established EDD.')
+ if(lmp&&(!Number.isInteger(L)||L>at||at-L>314))return hold('Check the LMP date or clear it if unknown.')
+ const row=(label,n)=>label+' · '+ageText(n)+' · EDD '+displayDay(at+280-n)
+ if(lmp)lines.push(row('LMP',at-L))
+ if(!scan&&!sw&&!sd){
+  if(unsure)return hold('LMP is unreliable. Obtain the earliest accurate scan or a documented EDD.',lines)
+  return result('LMP',at-L,'Provisional. Confirm with ultrasound.'+(at-L>=154?' Suboptimally dated if no ultrasound confirmed or revised dating before 22 weeks.':''))
+ }
+ if(!Number.isInteger(S)||S>at)return hold('Enter a scan date on or before the AOG date.',lines)
+ if(!/^\d{1,2}$/.test(sw)||! /^[0-6]$/.test(sd)||+sw<1||+sw>44)return hold('Enter scan weeks and days (0–6). Use the measured gestational age.',lines)
+ const measured=7*Number(sw)+Number(sd),u=at-S+measured
+ if(u>314)return hold('Check the scan year and gestational age. Result exceeds 44 6/7 weeks.',lines)
+ lines.push(row('US',u))
+ const reliable=lmp&&!unsure,stage=reliable?S-L:measured,gap=Math.abs(at-L-u)
+ if(stage<0)return hold('Scan predates LMP. Check dates and LMP reliability.',lines)
+ const limit=stage<63?5:stage<112?7:stage<154?10:stage<196?14:21
+ if(reliable)lines.push('At scan by LMP · '+ageText(stage)+'\nDifference · '+gap+' days. Redating threshold > '+limit+' days.')
+ const late=' Suboptimally dated if no confirming or dating scan before 22 weeks.'
+ if(stage>=196||measured>=196){
+  const cue=reliable?(gap>limit?'Discrepancy exceeds the cutoff. ':'Within cutoff. Favor reliable LMP. '):'Late ultrasound is a provisional estimate. '
+  return hold(cue+'Third-trimester dating needs clinician review. Check earlier records and possible growth restriction before redating.'+late,lines)
+ }
+ const caution=stage>=154||measured>=154?late:''
+ if(!reliable)return result('US',u,(lmp?'LMP uncertain. ':'No LMP. ')+'Using earliest accurate ultrasound.'+caution)
+ if(stage>=154&&gap>=10&&gap<=14)return hold('Within the 14-day cutoff, but review scan timing and LMP reliability with the clinician.'+late,lines)
+ return gap>limit?result('US',u,'Difference exceeds the cutoff. Ultrasound supports redating.'+caution):result('LMP',at-L,'Difference is within the cutoff. Keep reliable LMP.'+caution)
+}
+const wheel=document.getElementById('wheel')
+const dateFields=['asOf','lmp','scan','sw','sd','fixed']
+let applied=''
+function readWheel(){
+ if(!wheel)return null
+ return {...Object.fromEntries(dateFields.map(id=>[id,$(id).value])),unsure:$('unsure').checked,applied}
+}
+function hasDates(){return !!wheel&&dateFields.slice(1).some(id=>$(id).value)}
+function paintWheel(){
+ if(!wheel)return
+ const r=datePregnancy(readWheel()),valid=r.age!=null
+ $('source').textContent=valid?'By '+r.source:'Dating guide'
+ $('ga').textContent=valid?ageText(r.age)+' · EDD '+displayDay(r.edd):''
+ $('compare').textContent=r.lines.join('\n')
+ $('reason').textContent=r.reason
+ $('applyAge').disabled=!valid||!!applied
+ $('applyAge').textContent=applied?'AOG applied ✓':'Use AOG'
+}
+function loadWheel(s){
+ if(!wheel)return
+ dateFields.forEach(id=>$(id).value=s?.[id]??(id==='asOf'?manilaDate():''))
+ $('unsure').checked=!!s?.unsure
+ applied=s?.applied||''
+ $('wheel').open=hasDates()&&!applied
+ paintWheel()
+}
+if(wheel){
+ const invalidate=()=>{
+  if(applied){nums[3].value='';nums[4].value='';applied=''}
+  paintWheel();update()
+ }
+ wheel.oninput=invalidate
+ wheel.ontoggle=()=>{if(wheel.open&&!hasDates())$('asOf').value=manilaDate()}
+ $('nowDate').onclick=()=>{$('asOf').value=manilaDate();invalidate()}
+ $('clearWheel').onclick=()=>{invalidate();loadWheel();update()}
+ $('applyAge').onclick=()=>{
+  const r=datePregnancy(readWheel())
+  if(r.age==null)return
+  if((nums[3].value||nums[4].value)&&!confirm('Replace manually entered AOG?'))return
+  nums[3].value=String(Math.floor(r.age/7));nums[4].value=String(r.age%7)
+  applied=r.source;$('helper').open=true;paintWheel();update()
+ }
+ loadWheel()
+}
+function busy(){return hasDates()||fields.slice(2).some(e=>e.value.trim())||($('cat').value==='2'&&$('dept').value.trim())||nums.some(e=>e.value)}
 function diagnosis(){
  const [g,p,t,w,d]=nums.map(e=>e.value)
  const history=(g?'G'+g:'')+(p?'P'+p:'')+(t?' ('+t+')':'')
- const aog=w?'Pregnancy Uterine '+w+(d?' '+d+'/7':'')+' weeks AOG':''
+ const aog=w?(applied?'':'Pregnancy Uterine ')+w+(d?' '+d+'/7':'')+' weeks AOG'+(applied?' by '+applied:''):''
  return [history.trim(),aog,$('dx').value.trim()].filter(Boolean).join(', ')
 }
 function update(){
@@ -59,11 +145,11 @@ if(modern){
  $('f').oninput=update
  $('review').onclick=()=>$('roster').scrollIntoView()
  $('discard').onclick=()=>{if(confirm('Discard this unfinished entry?'))reset()}
- nums.forEach(e=>e.oninput=()=>{e.value=e.value.replace(/[^0-9]/g,'')})
+ nums.forEach((e,j)=>e.oninput=()=>{if(j>=3&&applied){applied='';paintWheel()}e.value=e.value.replace(/[^0-9]/g,'')})
 }
 function category(){$('dept').hidden=$('cat').value!='2';if(modern)$('referral').hidden=$('dept').hidden}
 $('cat').onchange=category
-function reset(){edit=-1;nums.forEach(e=>e.value='');if(modern)$('helper').open=false;fields.slice(1).forEach(e=>e.value='');$('cancel').hidden=true;$('add').textContent='＋ Add patient';render()}
+function reset(){edit=-1;loadWheel();nums.forEach(e=>e.value='');if(modern)$('helper').open=false;fields.slice(1).forEach(e=>e.value='');$('cancel').hidden=true;$('add').textContent='＋ Add patient';render()}
 $('cancel').onclick=reset
 $('f').onsubmit=e=>{
 e.preventDefault()
@@ -73,6 +159,11 @@ if(modern){
  const [g,p,t,w,d]=nums.map(e=>e.value)
  const issue=t&&t.length!==4?'Enter all four TPAL digits or leave TPAL blank.':d&&(!w||+d>6)?'Enter weeks and use 0–6 for days.':(g||p)&&/^G\d/i.test(r[4])?'G/P appears twice. Use either the OB fields or the diagnosis box.':''
  if(issue){$('helper').open=true;$('notice').textContent=issue;return}
+ if(hasDates()&&!applied){
+  $('wheel').open=true;$('notice').textContent='Apply the calculated age or reset the wheel to use a manual diagnosis.';return
+ }
+ if(applied&&/\b(?:AOG|weeks?)\b/i.test(r[4])&&!confirm('The diagnosis also mentions gestational age. Keep both?'))return
+ if(applied)r[5]={wheel:readWheel(),ob:nums.map(e=>e.value),dx:r[4]}
  r[4]=diagnosis()
  if(r[0]!=='2')r[1]=''
 }
@@ -104,7 +195,7 @@ for(let name of ['Edit','Remove']){
 let btn=document.createElement('button');btn.textContent=name;btn.disabled=edit>=0
 btn.onclick=()=>{
 if(name=='Remove'){if(confirm('Remove this entry?'))rows.splice(i,1)}
-else{if(busy()){if(modern){$('f').scrollIntoView();$('notice').textContent='Add or discard your draft first.'}return}edit=i;fields.forEach((e,j)=>e.value=rows[i][j]);category();$('cancel').hidden=false;$('add').textContent='Save changes';$('patient').focus()}
+else{if(busy()){if(modern){$('f').scrollIntoView();$('notice').textContent='Add or discard your draft first.'}return}edit=i;fields.forEach((e,j)=>e.value=rows[i][j]);const m=rows[i][5];if(wheel&&m?.wheel){loadWheel(m.wheel);nums.forEach((n,k)=>n.value=m.ob[k]);$('dx').value=m.dx;$('helper').open=true;$('wheel').open=true}category();$('cancel').hidden=false;$('add').textContent='Save changes';$('patient').focus()}
 render()}
 bar.append(btn)}
 item.append(bar);$('list').append(item)
@@ -115,5 +206,5 @@ $('shift').onchange=$('day').onchange=render
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied ✓'}catch{$('out').focus();$('out').select();$('copy').textContent='Select and copy the preview manually'}}
 $('clearAll').onclick=()=>{if(confirm('Clear all entries and unfinished notes?')){rows=[];reset()}}
 render()
-function snapshot(){return {rows,edit,ob:nums.map(e=>e.value),values:fields.map(e=>e.value),day:$('day').value,shift:$('shift').value}}
-function restore(s){nums.forEach((e,j)=>e.value=s.ob?.[j]||'');if(modern)$('helper').open=nums.some(e=>e.value);rows=s.rows;edit=s.edit;fields.forEach((e,j)=>e.value=s.values[j]);category();$('day').value=s.day;$('shift').value=s.shift;$('cancel').hidden=edit<0;$('add').textContent=edit<0?'＋ Add patient':'Save changes';render()}
+function snapshot(){return {rows,edit,wheel:hasDates()?readWheel():null,ob:nums.map(e=>e.value),values:fields.map(e=>e.value),day:$('day').value,shift:$('shift').value}}
+function restore(s){loadWheel(s.wheel);nums.forEach((e,j)=>e.value=s.ob?.[j]||'');if(modern)$('helper').open=nums.some(e=>e.value);rows=s.rows;edit=s.edit;fields.forEach((e,j)=>e.value=s.values[j]);category();$('day').value=s.day;$('shift').value=s.shift;$('cancel').hidden=edit<0;$('add').textContent=edit<0?'＋ Add patient':'Save changes';render()}
