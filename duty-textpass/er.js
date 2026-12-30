@@ -62,9 +62,12 @@ function hasDates(){return !!wheel&&dateFields.slice(1).some(id=>$(id).value)}
 function paintWheel(){
  if(!wheel)return
  const r=datePregnancy(readWheel()),valid=r.age!=null
+ if($('scanFields'))$('scanFields').hidden=!($('scan').value||$('sw').value||$('sd').value)
+ if($('chartDate')&&$('fixed').value)$('chartDate').open=true
+ $('calc').hidden=!hasDates()
  $('source').textContent=valid?'By '+r.source:'Dating guide'
  $('ga').textContent=valid?ageText(r.age)+' · EDD '+displayDay(r.edd):''
- $('compare').textContent=r.lines.join('\n')
+ $('compare').textContent=valid&&r.lines.length===1?'':r.lines.join('\n')
  $('reason').textContent=r.reason
  $('applyAge').disabled=!valid||!!applied
  $('applyAge').textContent=applied?'AOG applied ✓':'Use AOG'
@@ -73,6 +76,7 @@ function loadWheel(s){
  if(!wheel)return
  dateFields.forEach(id=>$(id).value=s?.[id]??(id==='asOf'?manilaDate():''))
  $('unsure').checked=!!s?.unsure
+ if($('chartDate'))$('chartDate').open=!!s?.fixed
  applied=s?.applied||''
  $('wheel').open=hasDates()&&!applied
  paintWheel()
@@ -82,7 +86,10 @@ if(wheel){
   if(applied){nums[3].value='';nums[4].value='';applied=''}
   paintWheel();update()
  }
- wheel.oninput=invalidate
+ wheel.oninput=e=>{
+  if(e?.target===$('scan')&&!$('scan').value){$('sw').value='';$('sd').value=''}
+  invalidate()
+ }
  wheel.ontoggle=()=>{if(wheel.open&&!hasDates())$('asOf').value=manilaDate()}
  $('nowDate').onclick=()=>{$('asOf').value=manilaDate();invalidate()}
  $('clearWheel').onclick=()=>{invalidate();loadWheel();update()}
@@ -91,7 +98,7 @@ if(wheel){
   if(r.age==null)return
   if((nums[3].value||nums[4].value)&&!confirm('Replace manually entered AOG?'))return
   nums[3].value=String(Math.floor(r.age/7));nums[4].value=String(r.age%7)
-  applied=r.source;$('helper').open=true;paintWheel();update()
+  applied=r.source;$('helper').open=true;paintWheel();update();wheel.open=false;$('helper').scrollIntoView({block:'nearest'})
  }
  loadWheel()
 }
