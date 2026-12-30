@@ -1,17 +1,25 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#176554"><title>Duty Textpass • ER & Ward</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#a0441b"><title>Duty Textpass • ER & Ward</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <style>
-body{margin:0;background:#f7f5ef;color:#213e39;font:15px system-ui}
-header{max-width:620px;margin:auto;padding:10px 14px 0}nav{display:flex;align-items:center;gap:6px}button,a{color:#176554;font:600 14px system-ui;padding:11px 15px;border:0;border-radius:12px;cursor:pointer;background:transparent}
-a{margin-left:auto;padding-right:0}button[aria-pressed=true]{background:#176554;color:white}
-p{font-size:13px;line-height:1.45;margin:8px 0;color:#526760}
+body{margin:0;background:#f7ebd2;color:#432b25;font:15px system-ui}
+header{max-width:620px;margin:auto;padding:10px 14px 0}nav{display:flex;align-items:center;gap:6px}button,a{color:#a0441b;font:600 14px system-ui;padding:11px 15px;border:0;border-radius:12px;cursor:pointer;background:transparent}
+a{margin-left:auto;padding-right:0}button[aria-pressed=true]{background:#a0441b;color:white}
+p{font-size:13px;line-height:1.45;margin:8px 0;color:#735343}
 iframe{width:100%;border:0;display:block;height:80vh}iframe[hidden]{display:none}
 </style>
 <style>
-[hidden]{display:none!important}*{box-sizing:border-box}#login{margin:9vh auto 0;padding:25px;max-width:420px;background:white;border-radius:20px;border:1px solid #dedfd8}h1{font:34px Georgia;margin:12px 0}input{display:block;border:1px solid #cbd7d0;padding:13px;width:100%;border-radius:10px;margin:6px 0 16px;font:16px system-ui}label,small{font:bold 12px system-ui;color:#516b64}#login button{width:100%;margin-top:6px}#signin{background:#176554;color:white}#logout{margin-left:auto}#msg,#status{white-space:pre-line;font-size:14px}#msg{color:#943e14}#retry{padding:6px}button:disabled{opacity:.6}iframe{height:calc(100dvh - 105px)}
+[hidden]{display:none!important}*{box-sizing:border-box}#login{margin:9vh auto 0;padding:25px;max-width:420px;background:white;border-radius:20px;border:1px solid #dedfd8}h1{font:34px Georgia;margin:12px 0}input{display:block;border:1px solid #cbd7d0;padding:13px;width:100%;border-radius:10px;margin:6px 0 16px;font:16px system-ui}label,small{font:bold 12px system-ui;color:#735343}#login button{width:100%;margin-top:6px}#signin{background:#a0441b;color:white}#logout{margin-left:auto}#msg,#status{white-space:pre-line;font-size:14px}#msg{color:#943e14}#retry{padding:6px}button:disabled{opacity:.6}iframe{height:calc(100dvh - 105px)}
 </style>
-<header>
+<style>
+header{max-width:840px;padding:9px 12px 0}
+nav{gap:7px}nav button,#login button{border:1px solid #dcb784;border-radius:10px;background:#fff7e6;box-shadow:0 2px #e4c698;color:#71391b;min-height:41px}
+nav button[aria-pressed=true],#login #signin{background:#a0441b;box-shadow:0 2px #743211;border-color:#83340f;color:white}
+#status{display:inline-block;margin:7px 1px 2px;font-size:12px;color:#516839;font-weight:600}
+#login{background:#fff9eb;border-color:#ddc19a;box-shadow:0 4px #ddc19a}#login input{border-color:#dcb784}
+#login h1{font:bold 25px monospace}iframe{height:calc(100dvh - 90px)}#logout{font-size:13px}
+@media(max-width:365px){nav button{padding:9px 10px}}
+</style><header>
 <form id="login" hidden>
 <small>OB–GYN &nbsp; / &nbsp; PRIVATE WORKSPACE</small>
 <h1>Duty Textpass</h1>
@@ -27,4 +35,4 @@ iframe{width:100%;border:0;display:block;height:80vh}iframe[hidden]{display:none
 <span id="status" role="status"></span> <button id="retry" hidden>Retry</button></div>
 </header>
 <main id="forms" hidden></main>
-<script src="./cloud.js?v=wheel1"></script></html>
+<script src="./cloud.js?v=cozy1"></script></html>
