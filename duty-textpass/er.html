@@ -21,6 +21,7 @@ article{border-top:1px solid #e3e9e5;padding:12px 0 4px;overflow-wrap:anywhere;f
 #clearAll{display:block;margin:8px auto}#list:empty{display:none}#stats{margin:6px 0 10px}#notice{color:#8f431c}#notice:empty{display:none}
 @media(max-width:365px){#cats{grid-template-columns:1fr 1fr}form,section{padding:11px}#shiftBar button{min-width:40px}.ob{gap:3px}}
 @media(min-width:740px){.layout{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;align-items:start}#out{min-height:300px}}
+#wheel{background:#ecf5f2}#wheel .tick{display:flex;gap:8px;align-items:center}#unsure{width:19px;min-height:19px;margin:0;accent-color:#176554}#wheel hr{border:0;border-top:1px solid #ccdfd8;margin:13px 0}#calc{margin:14px 0;padding:12px;border-radius:12px;background:white}#ga{display:block;font:21px Georgia;margin:5px 0}#compare{white-space:pre-line;font-size:13px;line-height:1.55}#wheel a{color:#176554;font-size:12px}#clearWheel{white-space:nowrap}#nowDate{align-self:end}#wheel .row>label{min-width:0}#wheel input{max-width:100%}
 </style>
 <header class="split"><div><small>OB–GYN / Admissions</small><h1>ER Textpass</h1></div><button id="review" class="soft">Review (0) ↓</button></header>
 <div class="row" id="shiftBar"><label class="grow" style="margin:0"><input aria-label="Shift start date" type="date" id="day" style="margin:0" required></label><select id="shift" hidden><option>PM</option><option>AM</option></select><button data-shift="AM">AM</button><button data-shift="PM">PM</button></div>
@@ -34,6 +35,21 @@ article{border-top:1px solid #e3e9e5;padding:12px 0 4px;overflow-wrap:anywhere;f
 <details id="helper"><summary>OB details · G/P, TPAL &amp; AOG</summary>
 <div class="ob"><label>G<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>P<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>TPAL<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="TPAL"></label><label>Weeks<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>Days<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder="0–6"></label></div>
 <p>Added before the diagnosis. Leave unknown fields blank.</p></details>
+<details id="wheel"><summary>OB wheel · AOG &amp; EDD</summary>
+<div class="split"><label class="grow">AOG as of<input type="date" id="asOf"></label><button type="button" id="nowDate">Today</button></div>
+<label>First day of LMP<input type="date" id="lmp"></label>
+<label class="tick"><input type="checkbox" id="unsure">Uncertain LMP or irregular cycles</label>
+<hr>
+<label>Earliest accurate ultrasound<input type="date" id="scan"></label>
+<div class="row"><label class="grow">Weeks at scan<input inputmode="numeric" maxlength="2" id="sw" placeholder="10"></label><label class="grow">Days at scan<input inputmode="numeric" maxlength="1" id="sd" placeholder="0–6"></label></div>
+<p>Use the age measured on the scan (early CRL or later fetal biometry). Enter 0 for zero days. Skip growth scans if dating is established.</p>
+<label>Established or ART-derived EDD, if any<input type="date" id="fixed"></label>
+<p>For IVF, use the embryo-transfer EDD from the chart.</p>
+<div id="calc" aria-live="polite"><small id="source"></small><strong id="ga"></strong><div id="compare"></div><p id="reason"></p></div>
+<div class="row"><button class="primary" id="applyAge" type="button" disabled>Use AOG</button><button type="button" id="clearWheel">Reset wheel</button></div>
+<p>Review against the chart before applying. Only the age and its basis enter the diagnosis.</p>
+<a target="_blank" rel="noopener noreferrer" href="https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2017/05/methods-for-estimating-the-due-date">ACOG Committee Opinion 700 · Table 1 ↗</a>
+</details>
 <label>Diagnosis &amp; findings<textarea required id="dx" rows="3" placeholder="Type or paste the diagnosis"></textarea></label>
 <div id="phrases" class="chips"></div>
 <p id="draft" hidden></p><p id="notice" role="status"></p>
@@ -41,5 +57,5 @@ article{border-top:1px solid #e3e9e5;padding:12px 0 4px;overflow-wrap:anywhere;f
 </form>
 <div><section id="roster"><h2>Shift list</h2><p id="stats"></p><main id="list"></main></section>
 <section id="result"><div class="split"><h2>Textpass preview</h2><b id="count"></b></div><textarea aria-label="Textpass preview" id="out" readonly rows="8"></textarea><p id="hint"></p><button class="primary" id="copy">Copy textpass</button></section><button id="clearAll">Clear shift</button></div></div>
-<script src="er.js?v=entry1"></script>
+<script src="er.js?v=wheel1"></script>
 </html>
