@@ -3,11 +3,24 @@ const blank=i=>({icon:i<12||i>24?'🔆':'☀️'}),fresh=()=>Array.from({length:
 let waiting=[],origin=''
 $('icon').add(new Option('🔅 OB','🔅'))
 const panel=document.createElement('section')
-panel.innerHTML='<strong>Ward board</strong><p id="origin"></p><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><details><summary>Paste JSON instead</summary><textarea id="jsonText" rows="4" autocomplete="off" spellcheck="false" aria-label="Ward JSON"></textarea><button id="pasteBoard">Merge pasted JSON</button></details><button id="exportBoard" class="main">Export JSON</button><p>Includes patient details and readings. Keep the file private. Restore on an empty board to resume the same round.</p><p id="feedback" role="status"></p><div id="queue"></div>'
+const editor=$('editor'),roomy=typeof editor.showModal==='function'
+panel.innerHTML='<details><summary>Ward board · Import &amp; export JSON</summary><label>Merge ward board<input type="file" id="boardFile" accept=".json,application/json"></label><details><summary>Paste JSON instead</summary><textarea id="jsonText" rows="4" autocomplete="off" spellcheck="false" aria-label="Ward JSON"></textarea><button id="pasteBoard">Merge pasted JSON</button></details><button id="exportBoard" class="main">Export JSON</button><p>Includes patient details and readings. Keep the file private. Restore on an empty board to resume the same round.</p></details><p id="origin"></p><p id="feedback" role="status"></p><div id="queue"></div>'
 $('times').before(panel)
 const ref=document.createElement('p')
-ref.style.cssText='white-space:pre-line;background:#fff5db;border-radius:10px;padding:10px'
-$('name').after(ref)
+if(roomy){
+ $('prior').append(ref)
+ $('done').onclick=()=>editor.close()
+ $('review').onclick=()=>$('result').scrollIntoView()
+ $('nextPatient').onclick=()=>{const j=nextOccupied();if(j>0)select(j)}
+ editor.onclose=()=>document.querySelector('#map .selected')?.focus({preventScroll:true})
+}else $('name').after(ref)
+function nextOccupied(){
+ for(let n=1;n<beds.length-1;n++){
+  const j=1+(i-1+n)%(beds.length-1)
+  if(beds[j].name&&!beds[j].vac)return j
+ }
+ return 0
+}
 function drawQueue(){
  $('origin').textContent=origin||'Only occupied beds appear in the textpass.'
  $('queue').replaceChildren()
@@ -151,15 +164,25 @@ let beds=fresh(),i=1
 function select(j,scroll=true){
 i=j;let r=beds[i]
 ref.hidden=!r.base;ref.textContent=r.base||''
+if(roomy){
+ $('unit').textContent=groups.find(([a,b])=>i>=a&&i<=b)[2]
+ $('prior').hidden=!r.base;$('prior').open=false
+ $('locLabel').hidden=i<=24
+ $('nextPatient').disabled=!nextOccupied()
+}
 $('title').textContent=i>24?'Peripheral '+(i-24):'Bed '+i
 $('loc').hidden=i<=24
 $('vacant').textContent=i>24?'Remove':'Vacant'
 $('next').textContent=i===beds.length-1?'Review ↓':'Next bed →'
 for(let f of [...fields,'icon'])$(f).value=r[f]||''
 render()
-if(scroll)$('editor').scrollIntoView()
+if(scroll&&roomy){
+ if(!editor.open)editor.showModal()
+ $('chartBody').scrollTop=0
+ $('done').focus({preventScroll:true})
+}else if(scroll)editor.scrollIntoView()
 }
-for(let f of [...fields,'icon'])$(f).oninput=()=>{if(f==='name'&&beds[i].base&&beds[i].name!==$(f).value.trim()){delete beds[i].base;ref.hidden=true}
+for(let f of [...fields,'icon'])$(f).oninput=()=>{if(f==='name'&&beds[i].base&&beds[i].name!==$(f).value.trim()){delete beds[i].base;ref.hidden=true;if(roomy)$('prior').hidden=true}
 beds[i][f]=$(f).value.trim();if(f!='icon')beds[i].vac=false;render()}
 function filled(r){return fields.some(f=>r[f])}
 function render(){
@@ -203,7 +226,11 @@ Array.from($('times').children).forEach((el,n)=>el.onclick=()=>setTime(String(ho
 $('time').onchange=()=>setTime($('time').value)
 $('greet').onchange=render
 $('extra').onclick=()=>{beds.push(blank(25));select(beds.length-1)}
-$('next').onclick=()=>i<beds.length-1?select(i+1):$('result').scrollIntoView()
+$('next').onclick=()=>{
+ if(i<beds.length-1)return select(i+1)
+ if(roomy)editor.close()
+ $('result').scrollIntoView()
+}
 $('vacant').onclick=()=>{
 if(filled(beds[i])&&!confirm('Clear this entry?'))return
 if(i>24){beds.splice(i,1);select(Math.min(i,beds.length-1));return}
