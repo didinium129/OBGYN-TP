@@ -54,6 +54,12 @@ function datePregnancy({asOf,lmp,unsure,scan,sw,sd,fixed}){
 const wheel=document.getElementById('wheel')
 const dateFields=['asOf','lmp','scan','sw','sd','fixed']
 let applied=''
+const modalWheel=typeof wheel?.showModal==='function'
+function showWheel(){
+ if(!modalWheel){wheel.open=true;return}
+ if(!hasDates())$('asOf').value=manilaDate()
+ paintWheel();wheel.showModal();wheel.querySelector('.wheelBody').scrollTop=0
+}
 function readWheel(){
  if(!wheel)return null
  return {...Object.fromEntries(dateFields.map(id=>[id,$(id).value])),unsure:$('unsure').checked,applied}
@@ -65,9 +71,14 @@ function paintWheel(){
  if($('scanFields'))$('scanFields').hidden=!($('scan').value||$('sw').value||$('sd').value)
  if($('chartDate')&&$('fixed').value)$('chartDate').open=true
  $('calc').hidden=!hasDates()
+ if(modalWheel){
+  $('wheelIntro').hidden=hasDates()
+  $('wheelStatus').textContent=applied?ageText(r.age)+' by '+applied:hasDates()?'Resume dating draft':''
+  $('mobileAge').textContent=valid?ageText(r.age)+' · '+r.source:hasDates()?'Review dates':''
+ }
  $('source').textContent=valid?'By '+r.source:'Dating guide'
- $('ga').textContent=valid?ageText(r.age)+' · EDD '+displayDay(r.edd):''
- $('compare').textContent=valid&&r.lines.length===1?'':r.lines.join('\n')
+ $('ga').textContent=valid?ageText(r.age)+(modalWheel?'\nEDD ':' · EDD ')+displayDay(r.edd):''
+ $('compare').textContent=valid&&r.lines.length===1?'':r.lines.join(modalWheel?'\n\n':'\n')
  $('reason').textContent=r.reason
  $('applyAge').disabled=!valid||!!applied
  $('applyAge').textContent=applied?'AOG applied ✓':'Use AOG'
@@ -78,7 +89,7 @@ function loadWheel(s){
  $('unsure').checked=!!s?.unsure
  if($('chartDate'))$('chartDate').open=!!s?.fixed
  applied=s?.applied||''
- $('wheel').open=hasDates()&&!applied
+ if(!modalWheel)wheel.open=hasDates()&&!applied
  paintWheel()
 }
 if(wheel){
@@ -90,7 +101,10 @@ if(wheel){
   if(e?.target===$('scan')&&!$('scan').value){$('sw').value='';$('sd').value=''}
   invalidate()
  }
- wheel.ontoggle=()=>{if(wheel.open&&!hasDates())$('asOf').value=manilaDate()}
+ if(modalWheel){
+  $('openWheel').onclick=showWheel
+  $('closeWheel').onclick=()=>wheel.close()
+ }else wheel.ontoggle=()=>{if(wheel.open&&!hasDates())$('asOf').value=manilaDate()}
  $('nowDate').onclick=()=>{$('asOf').value=manilaDate();invalidate()}
  $('clearWheel').onclick=()=>{invalidate();loadWheel();update()}
  $('applyAge').onclick=()=>{
@@ -98,7 +112,7 @@ if(wheel){
   if(r.age==null)return
   if((nums[3].value||nums[4].value)&&!confirm('Replace manually entered AOG?'))return
   nums[3].value=String(Math.floor(r.age/7));nums[4].value=String(r.age%7)
-  applied=r.source;$('helper').open=true;paintWheel();update();wheel.open=false;$('helper').scrollIntoView({block:'nearest'})
+  applied=r.source;$('helper').open=true;paintWheel();update();if(modalWheel)wheel.close();else wheel.open=false;$('helper').scrollIntoView({block:'nearest'})
  }
  loadWheel()
 }
@@ -167,7 +181,7 @@ if(modern){
  const issue=t&&t.length!==4?'Enter all four TPAL digits or leave TPAL blank.':d&&(!w||+d>6)?'Enter weeks and use 0–6 for days.':(g||p)&&/^G\d/i.test(r[4])?'G/P appears twice. Use either the OB fields or the diagnosis box.':''
  if(issue){$('helper').open=true;$('notice').textContent=issue;return}
  if(hasDates()&&!applied){
-  $('wheel').open=true;$('notice').textContent='Apply the calculated age or reset the wheel to use a manual diagnosis.';return
+  showWheel();$('notice').textContent='Apply the calculated age or reset the wheel to use a manual diagnosis.';return
  }
  if(applied&&/\b(?:AOG|weeks?)\b/i.test(r[4])&&!confirm('The diagnosis also mentions gestational age. Keep both?'))return
  if(applied)r[5]={wheel:readWheel(),ob:nums.map(e=>e.value),dx:r[4]}
@@ -202,7 +216,7 @@ for(let name of ['Edit','Remove']){
 let btn=document.createElement('button');btn.textContent=name;btn.disabled=edit>=0
 btn.onclick=()=>{
 if(name=='Remove'){if(confirm('Remove this entry?'))rows.splice(i,1)}
-else{if(busy()){if(modern){$('f').scrollIntoView();$('notice').textContent='Add or discard your draft first.'}return}edit=i;fields.forEach((e,j)=>e.value=rows[i][j]);const m=rows[i][5];if(wheel&&m?.wheel){loadWheel(m.wheel);nums.forEach((n,k)=>n.value=m.ob[k]);$('dx').value=m.dx;$('helper').open=true;$('wheel').open=true}category();$('cancel').hidden=false;$('add').textContent='Save changes';$('patient').focus()}
+else{if(busy()){if(modern){$('f').scrollIntoView();$('notice').textContent='Add or discard your draft first.'}return}edit=i;fields.forEach((e,j)=>e.value=rows[i][j]);const m=rows[i][5];if(wheel&&m?.wheel){loadWheel(m.wheel);nums.forEach((n,k)=>n.value=m.ob[k]);$('dx').value=m.dx;$('helper').open=true;if(!modalWheel)wheel.open=true}category();$('cancel').hidden=false;$('add').textContent='Save changes';$('patient').focus()}
 render()}
 bar.append(btn)}
 item.append(bar);$('list').append(item)
