@@ -27,8 +27,8 @@ async function rpc(body){
 function warn(message){el('status').textContent=message;el('retry').hidden=false}
 function switchForm(){
  const current=location.hash==='#ward'?'ward':'er'
- document.body.classList.toggle('clinical',current==='er')
- document.querySelector('meta[name="theme-color"]').content=current==='er'?'#edf4f8':'#a0441b'
+ document.body.classList.add('clinical')
+ document.querySelector('meta[name="theme-color"]').content='#edf4f8'
  for(const s of states){s.frame.hidden=s.mode!==current;el(s.mode).setAttribute('aria-pressed',String(!s.frame.hidden))}
 }
 for(const mode of modes)el(mode).onclick=()=>location.hash=mode
@@ -74,7 +74,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'room2':'cozy1');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'room2':'round3');el('forms').append(frame)
  })
 }
 async function login(create){
