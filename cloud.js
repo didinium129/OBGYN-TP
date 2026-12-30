@@ -26,12 +26,25 @@ async function rpc(body){
 }
 function warn(message){el('status').textContent=message;el('retry').hidden=false}
 function switchForm(){
- const current=location.hash==='#ward'?'ward':'er'
+ const target=location.hash.slice(1)
+ const current=target==='ward'?'ward':'er'
+ const tool=['nicu','transfer'].includes(target)?target:null
  document.body.classList.add('clinical')
  document.querySelector('meta[name="theme-color"]').content='#edf4f8'
- for(const s of states){s.frame.hidden=s.mode!==current;el(s.mode).setAttribute('aria-pressed',String(!s.frame.hidden))}
+ for(const s of states){s.frame.hidden=s.mode!==current;el(s.mode).setAttribute('aria-pressed',String(!tool&&!s.frame.hidden))}
+ for(const id of ['nicu','transfer'])el(id).setAttribute('aria-pressed',String(tool===id))
+ const er=states.find(s=>s.mode==='er')?.frame.contentWindow
+ const panel=er?.document.getElementById('handoff')
+ if(!panel)return
+ panel.onclose=()=>{if(!panel.open&&['#nicu','#transfer'].includes(location.hash)){
+  history.replaceState(null,'','#er');switchForm()
+ }}
+ if(tool){
+  if(panel.open)er.setPane(tool==='transfer')
+  else er.openHandoff(tool==='transfer')
+ }else if(panel.open)panel.close()
 }
-for(const mode of modes)el(mode).onclick=()=>location.hash=mode
+for(const mode of [...modes,'nicu','transfer'])el(mode).onclick=()=>location.hash=mode
 window.onhashchange=switchForm
 function show(){
  if(!session&&!db)return warn('Device storage unavailable. Copy before leaving.')
