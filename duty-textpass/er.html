@@ -134,7 +134,7 @@ dialog#wheel[open]{display:flex;flex-direction:column}
 <label for="age">Age / status</label><div class="row" style="margin-top:5px"><input id="age" class="grow" placeholder="31 or 31/M" required inputmode="numeric"><button type="button" id="keyboard" aria-label="Switch between letters and numbers">ABC</button><button type="button" data-status="S">/S</button><button type="button" data-status="M">/M</button></div>
 <details id="helper"><summary>OB details · G/P, TPAL &amp; AOG</summary>
 <div class="ob"><label>G<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>P<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>TPAL<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="TPAL"></label><label>Weeks<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="–"></label><label>Days<input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder="0–6"></label></div>
-<p>Leave unknown fields blank. Tap PU below only if documented.</p></details>
+<p>Leave unknown fields blank. Use Pregnancy uterine when the location is confirmed.</p></details>
 <button type="button" id="openWheel" aria-haspopup="dialog" aria-controls="wheel"><span>OB wheel · AOG &amp; EDD<small id="wheelStatus"></small></span></button>
 <label>Diagnosis &amp; findings<textarea required id="dx" rows="3" placeholder="e.g. G2P1 1001, PU 38+4 LMP, CIL, GDM NIR"></textarea></label>
 <div id="phrases" class="chips"></div>
@@ -144,7 +144,7 @@ dialog#wheel[open]{display:flex;flex-direction:column}
 <div id="topics" class="chips"></div><div id="choices" class="chips"></div>
 </details>
 <p id="checks" role="status" hidden></p>
-<div id="proposal" hidden><strong>Suggested wording</strong><p id="suggested"></p>
+<div id="proposal" hidden><strong>Suggested wording</strong><p id="suggested"></p><p id="puNote" hidden>Confirm pregnancy uterine only if documented.</p>
 <button type="button" id="acceptDx">Use wording</button> <button type="button" id="keepDx">Keep original</button></div>
 <p id="draft" hidden></p><p id="notice" role="status"></p>
 <button id="add" class="primary" style="margin-top:10px">＋ Add patient</button>
@@ -234,5 +234,6 @@ dialog#wheel[open]{display:flex;flex-direction:column}
 </div>
 <footer><p id="hStatus" role="status"></p><div class="row" id="hActions"><button id="hReview">Review ↓</button><button id="hCopy" class="primary grow">Copy endorsement</button></div></footer>
 </dialog>
-<script src="er.js?v=nicu1"></script>
+<script src="er.js?v=caps1"></script>
 </html>
+

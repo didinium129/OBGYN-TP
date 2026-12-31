@@ -56,7 +56,7 @@ function surnameOf(s){
 function fromER([category,,name,age,dx]){
  const gp=dx.match(/^G\d+\s*P\d+(?:\s*\(\d{4}\))?/i)
  return {...blankNote(),n:name.toUpperCase(),surname:surnameOf(name).toUpperCase(),a:age,
- c:['Service','Pay'][category]||'',assess:dx,gp:gp?.[0]||''}
+ c:['Service','Pay'][category]||'',assess:standardDx(dx),gp:gp?.[0]||''}
 }
 function readNote(){
  return Object.fromEntries(noteKeys.map(k=>[k,$('h'+k).value]))
@@ -300,8 +300,34 @@ const phrasesByTopic={
 const expand={CIL:'Cephalic in labor',CNIL:'Cephalic not in labor',CIBL:'Cephalic in beginning labor',PUL:'Pregnancy of unknown location'}
 const catalog=Object.values(phrasesByTopic).flat()
 const normalize=s=>s.toLowerCase().replace(/[-\s]/g,'')
+// Only expand an explicit pregnancy-location label. Do not infer location from age.
+const gpPrefix=/^(G\s*\d+\s*P\s*\d+(?:\s*\(\d{4}\))?)(?=\s|[,;]|$)[\s,;]*/i
+const locationPrefix=/^(?:PU|PREGNANCY UTERINE)(?=\s|[,;]|$)[\s,;]*/i
+function standardDx(raw){
+ let line=raw.trim().toUpperCase()
+ const gp=line.match(gpPrefix)
+ const head=gp?gp[1].replace(/^G\s*(\d+)\s*P\s*(\d+)\s*/, 'G$1P$2 ').trim():''
+ let body=gp?line.slice(gp[0].length):line
+ if(locationPrefix.test(body)){
+  const rest=body.replace(locationPrefix,'')
+  body='PREGNANCY UTERINE'+(rest?' '+rest:'')
+ }
+ body=body.replace(/(^|[;,]\s*|^PREGNANCY UTERINE\s+)(CIL|CNIL|CIBL)(?=\s*(?:[;,]|$))/g,(_,before,code)=>before+expand[code].toUpperCase())
+ return [head,body].filter(Boolean).join(' ')
+}
+function withPregnancyUterine(raw){
+ const gp=raw.match(gpPrefix), body=gp?raw.slice(gp[0].length):raw
+ if(locationPrefix.test(body))return standardDx(raw)
+ const rest=body.trim()
+ return standardDx((gp?gp[1]+' ':'')+'PREGNANCY UTERINE'+(rest?(/^\d/.test(rest)?' ':'; ')+rest:''))
+}
+function offerLocation(line){
+ return /\bG\d+\s*P\d+\b/i.test(line)&&/\b(?:\d+\s+WEEKS?|AOG|\d+\+[0-6])\b/i.test(line)
+  &&! /\b(?:PU|PREGNANCY UTERINE|INTRAUTERINE (?:TWIN |TRIPLET )?PREGNANCY|IUP|PUL|UNKNOWN LOCATION|ECTOPIC|ABORTION|MISCARRIAGE|POSTPARTUM|POST PARTUM|DELIVERED|FETAL DEATH|MOLAR|TWIN|TRIPLET|R\/O PREGNANCY)\b/i.test(line)
+}
 function appendFinding(text){
  const a=$('dx'),v=a.value.trimEnd()
+ if(text==='Pregnancy uterine'){a.value=withPregnancyUterine(v);update();return}
  const linked=/\b(?:T\/C|R\/O|S\/P)$/i.test(v)||(/\b(?:cephalic|breech|face presentation)$/i.test(v)&&/^(?:not )?in /i.test(text))
  const sep=!v?'':linked||/[,;:]$/.test(v)?' ':'; '
  a.value=v+sep+text
@@ -323,17 +349,17 @@ function formatDx(raw){
   let s=token.trim()
   if(!s)return raw
   const gp=s.match(/^G(\d+)\s*P(\d+)(?:\s+(\d{4})|\s*\((\d{4})\))?$/i)
-  const ga=s.match(/^(PU\s+)?(\d{1,2})\+([0-6])(?:\s+(?:by )?(LMP|UTZ|US))?$/i)
+  const ga=s.match(/^((?:PU|PREGNANCY UTERINE)\s+)?(\d{1,2})\+([0-6])(?:\s+(?:by )?(LMP|UTZ|US))?$/i)
   if(gp)s='G'+gp[1]+'P'+gp[2]+(gp[3]||gp[4]?' ('+(gp[3]||gp[4])+')':'')
-  else if(ga)s=(ga[1]?'PU ':'')+ga[2]+' '+ga[3]+'/7 WEEKS AOG'+(ga[4]?' BY '+ga[4].toUpperCase():'')
+  else if(ga)s=(ga[1]?'PREGNANCY UTERINE ':'')+ga[2]+' '+ga[3]+'/7 WEEKS AOG'+(ga[4]?' BY '+ga[4].toUpperCase():'')
   else if(/^(?:GDM|OVERT DM)[ -]+(?:NIR|IR)$/i.test(s))s=s.toUpperCase().replace(/[ -]+(N?IR)$/,'-$1')
   else if(/^(cephalic|breech|face presentation)$/i.test(parts.at(-1)||'')&&/^(?:not in labor|(?:in )?(?:beginning |preterm |threatened preterm )?labor)$/i.test(s)){
    parts[parts.length-1]+=' '+(/^(in |not )/i.test(s)?'':'IN ')+s.toUpperCase();continue
   }else if(Object.hasOwn(expand,s.toUpperCase()))s=expand[s.toUpperCase()]
-  else if(!catalog.some(x=>x.toUpperCase()===s.toUpperCase())&&!/^(?:PU|T\/C|R\/O|S\/P|(?:PU )?\d+ [0-6]\/7 WEEKS AOG(?: BY (?:US|UTZ|LMP))?)$/i.test(s))return raw
+  else if(!catalog.some(x=>x.toUpperCase()===s.toUpperCase())&&!/^(?:PU|PREGNANCY UTERINE|T\/C|R\/O|S\/P|(?:(?:PU|PREGNANCY UTERINE) )?\d+ [0-6]\/7 WEEKS AOG(?: BY (?:US|UTZ|LMP))?)$/i.test(s))return raw
   parts.push(s.toUpperCase())
  }
- return parts.join('; ').replace(/^(G\d+P\d+(?: \(\d{4}\))?); /,'$1 ')
+ return standardDx(parts.join('; '))
 }
 function reviewDx(){
  const raw=$('dx').value.trim(),line=diagnosis(),flags=[]
@@ -351,14 +377,18 @@ function reviewDx(){
  if(/\bGDM[- ]IR\b/i.test(line)&&/\bGDM[- ]NIR\b/i.test(line))flags.push('Check the conflicting GDM labels.')
  if(/\b(CNIL|not in labor)\b/i.test(line)&&/\b(CIL|CIBL|CBIL|in (?:beginning |preterm )?labor)\b/i.test(line.replace(/not in labor/gi,'')))flags.push('Check conflicting labor statuses.')
  $('checks').hidden=!flags.length;$('checks').textContent=flags.join(' ')
- const proposed=raw&&!raw.includes('\n')?formatDx(raw):''
+ let proposed=raw&&!raw.includes('\n')?standardDx(formatDx(raw)):''
+ const suggestPU=!!raw&&offerLocation(line)&&raw!==declined
+ if(suggestPU)proposed=withPregnancyUterine(proposed||raw)
+ $('acceptDx').textContent=suggestPU?'Confirm PU & use wording':'Use wording'
+ $('puNote').hidden=!suggestPU
  $('proposal').hidden=!proposed||proposed===raw||raw===declined
  $('suggested').textContent=proposed
  return flags
 }
 let declined=''
 function initBuilder(){
- buttons('phrases',['PU','CIL','CNIL','CIBL','T/C','R/O','S/P'],appendFinding)
+ buttons('phrases',['Pregnancy uterine','CIL','CNIL','CIBL','T/C','R/O','S/P'],appendFinding)
  buttons('topics',Object.keys(phrasesByTopic),topic=>{$('findDx').value='';showChoices(topic)})
  $('findDx').oninput=()=>showChoices('Labor')
  $('findDx').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
@@ -371,11 +401,13 @@ function busy(){return hasDates()||fields.slice(2).some(e=>e.value.trim())||(['2
 function diagnosis(){
  const [g,p,t,w,d]=nums.map(e=>e.value)
  const history=(g?'G'+g:'')+(p?'P'+p:'')+(t?' ('+t+')':'')
- const aog=w?w+(d?' '+d+'/7':'')+' weeks AOG'+(applied?' by '+applied:''):''
+ const aog=w?w+(d?' '+d+'/7':'')+' WEEKS AOG'+(applied?' BY '+applied:''):''
  const note=$('dx').value.trim()
- const pu=aog&&/^PU(?:$|[,; ]+)/i.test(note)
- return [history.trim(),(pu?'PU ':'')+aog].filter(Boolean).join(' ')+
-  ((history.trim()||aog)&&(!pu||note.length>2)?'; ':'')+(pu?note.replace(/^PU[,; ]*/i,''):note)
+ const pu=locationPrefix.test(note)
+ const rest=pu?note.replace(locationPrefix,''):note
+ if(!aog)return standardDx([history.trim(),pu?'PREGNANCY UTERINE'+(rest?' '+rest:''):rest].filter(Boolean).join(' '))
+ const first=[history.trim(),pu?'PREGNANCY UTERINE':'',aog].filter(Boolean).join(' ')
+ return standardDx(first+(rest?'; '+rest:''))
 }
 function update(){
  if(!modern)return
@@ -454,16 +486,17 @@ if(!d){$('out').value='Choose a shift date';return}
 const fmt=t=>t.toISOString().slice(2,10).split('-').slice(1).concat(t.toISOString().slice(2,4)).join('/')
 let a=pm?'PM':'AM',b=pm?'AM':'PM'
 let msg='Good '+(pm?'morning':'evening')+', docs!\n\nRespectfully sending the summary of admissions at the ER this '+a+' shift ('+fmt(d)+' 7:00 '+a+' to '+fmt(new Date(+d+pm*86400000))+' 7:00 '+b+'):'
+msg=msg.toUpperCase()
 groups.forEach((g,k)=>{
 let n=0
 rows.forEach(([c,s,p,h,x],i)=>{
 if(c!=k)return
 if(!n)msg+='\n\n'+g
 let title=((k==2||k==4)&&s?s.toUpperCase()+': ':'')+p.toUpperCase()+' '+h.toUpperCase()
-msg+=(n?'\n\n':'\n')+'✅ '+(++n)+'. '+title+'\n'+x
+msg+=(n?'\n\n':'\n')+'✅ '+(++n)+'. '+title+'\n'+standardDx(x)
 let item=document.createElement('article'),bar=document.createElement('div')
 item.textContent=(modern?['🌺','💰','📩','📞','🌸','⏳'][k]:g.split(' ')[0])+' '+title
-if(modern){const note=document.createElement('p');note.textContent=x;item.append(note)}
+if(modern){const note=document.createElement('p');note.textContent=standardDx(x);item.append(note)}
 for(let name of ['Edit','Remove']){
 let btn=document.createElement('button');btn.textContent=name;btn.disabled=edit>=0
 btn.onclick=()=>{
@@ -481,4 +514,5 @@ $('clearAll').onclick=()=>{if(confirm('Clear this shift, all endorsements, trans
 render()
 function snapshot(){return {rows,edit,notes,activeNote,wheel:hasDates()?readWheel():null,ob:nums.map(e=>e.value),values:fields.map(e=>e.value),day:$('day').value,shift:$('shift').value}}
 function restore(s){notes=Array.isArray(s.notes)?s.notes:[];activeNote=Number.isInteger(s.activeNote)&&notes[s.activeNote]?s.activeNote:-1;loadWheel(s.wheel);nums.forEach((e,j)=>e.value=s.ob?.[j]||'');if(modern)$('helper').open=nums.some(e=>e.value);rows=s.rows;edit=s.edit;fields.forEach((e,j)=>e.value=s.values[j]);category();$('day').value=s.day;$('shift').value=s.shift;$('cancel').hidden=edit<0;$('add').textContent=edit<0?'＋ Add patient':'Save changes';render()}
+
 

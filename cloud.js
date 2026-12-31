@@ -87,7 +87,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'nicu1':'round3');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'caps1':'round3');el('forms').append(frame)
  })
 }
 async function login(create){
@@ -199,3 +199,4 @@ start().then(local=>{
  states=local;switchForm();show()
  el('bar').hidden=el('forms').hidden=false
 }).catch(()=>{el('forms').hidden=false;el('forms').textContent='Unable to load forms. Refresh to try again.'})
+
