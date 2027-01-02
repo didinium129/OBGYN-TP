@@ -97,9 +97,10 @@ function loadBackup(d){
  if(!j||!filled(x))return
  const existing=next.find(b=>key(b.name)&&key(b.name)===key(x.name));
  if(existing&&x.tagged===true)existing.tagged=true
+ if(existing&&x.epo===true)existing.epo=true
  if(!key(x.name)||used(x)||(j<=24?(filled(next[j])||next[j].vac||next[j].base):(!key(x.loc)||next.some(b=>key(b.loc)===key(x.loc))))){skipped++;return}
  const prev=fields.slice(2).filter(f=>x[f]).map(f=>f.toUpperCase()+' '+x[f]).join(' · ')
- const row={name:x.name,loc:x.loc,icon:x.icon,tagged:x.tagged===true,base:[prev&&('Backup '+when+' · Round '+s.time+' · '+prev),x.base].filter(Boolean).join('\n')}
+ const row={name:x.name,loc:x.loc,icon:x.icon,tagged:x.tagged===true,epo:x.epo===true,base:[prev&&('Backup '+when+' · Round '+s.time+' · '+prev),x.base].filter(Boolean).join('\n')}
  if(j<=24)next[j]=row;else next.push(row)
  })
  for(const x of s.waiting)if(key(x.name)&&!used(x))q.push(x)
@@ -184,11 +185,13 @@ if(scroll&&roomy){
  $('done').focus({preventScroll:true})
 }else if(scroll)editor.scrollIntoView()
 }
-for(let f of [...fields,'icon'])$(f).oninput=()=>{if(f==='name'&&beds[i].name!==$(f).value.trim()){delete beds[i].tagged;if(beds[i].base){delete beds[i].base;ref.hidden=true;if(roomy)$('prior').hidden=true}}
+for(let f of [...fields,'icon'])$(f).oninput=()=>{if(f==='name'&&beds[i].name!==$(f).value.trim()){delete beds[i].tagged;delete beds[i].epo;if(beds[i].base){delete beds[i].base;ref.hidden=true;if(roomy)$('prior').hidden=true}}
 beds[i][f]=$(f).value.trim();if(f!='icon')beds[i].vac=false;render()}
 function filled(r){return fields.some(f=>r[f])}
 $('ieTag').onclick=()=>{const r=beds[i];if(!r.name||r.vac)return;r.tagged=!r.tagged;render()}
+$('epoTag').onchange=()=>{const r=beds[i];if(!r.name||r.vac)return;r.epo=$('epoTag').checked;render()}
 function render(){
+const epo=$('epoTag');epo.disabled=!beds[i].name||beds[i].vac;epo.checked=beds[i].epo===true;
 const ie=$('ieTag'),marked=beds[i].tagged===true;ie.disabled=!beds[i].name||beds[i].vac;ie.setAttribute('aria-pressed',String(marked));ie.textContent=marked?'🔴 For IE — tap to clear':'Mark for IE';
 let [h,m]=$('time').value.split(':')
 Array.from($('times').children).forEach((el,n)=>el.className=hours[n]===+h&&m==='00'?'active':'')
@@ -206,7 +209,7 @@ let vs=[r.bp,r.temp,r.hr,r.rr,r.o2?r.o2.replace(/%+$/,'')+'%':'']
 if(vs.some(Boolean)&&!vs.every(Boolean))partial.push(key)
 if(!r.vac&&!filled(r)&&j<=24)unchecked++
 button.textContent=key;sub.textContent=r.vac?'Vacant':r.name|| (filled(r)?'Edit':'—')
-button.append(sub);button.className=(r.vac?'vac':ok?'done':'')+(i===j?' selected':'')+(r.name&&!r.vac&&r.tagged===true?' ie-due':'');if(r.name&&!r.vac&&r.tagged===true){button.title='For IE';button.setAttribute('aria-label',key+' '+r.name+' — for IE')}
+button.append(sub);button.className=(r.vac?'vac':ok?'done':'')+(i===j?' selected':'')+(r.name&&!r.vac&&r.tagged===true?' ie-due':'')+(r.name&&!r.vac&&r.epo===true?' epo-due':'');if(r.name&&!r.vac&&(r.tagged===true||r.epo===true)){const flags=[r.tagged===true?'IE':'',r.epo===true?'EPO':''].filter(Boolean).join(' and ');button.title='For '+flags;button.setAttribute('aria-label',key+' '+r.name+' — for '+flags)}
 button.onclick=()=>select(j);grid.append(button)
 if(r.vac||!filled(r))continue
 let who=r.vac?'VACANT':r.name?.toUpperCase()||'[Unchecked]'
@@ -245,11 +248,11 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('preview')
 $('round').onclick=()=>{if(!confirm('Save this round as reference and start with blank observations?'))return
 let t=$('time').value
 beds=beds.map(r=>{
- const {name,loc,icon,vac,tagged}=r
+ const {name,loc,icon,vac,tagged,epo}=r
  const labels=['BP','T','HR','RR','SpO₂','Status','IVF','Notes']
  const values=fields.slice(2).map((f,k)=>r[f]?labels[k]+' '+r[f]:'').filter(Boolean)
  const entry=values.length?'Previous round · '+(t||'time unset')+' · '+values.join(' · '):''
- return {name,loc,icon,vac,tagged,base:[entry,r.base].filter(Boolean).join('\n')}
+ return {name,loc,icon,vac,tagged,epo,base:[entry,r.base].filter(Boolean).join('\n')}
 })
 setTime(t?String((parseInt(t)+4)%24).padStart(2,'0')+t.slice(2):'');select(1,false);window.scrollTo(0,0)}
 $('reset').onclick=()=>{if(confirm('Erase the entire census and readings?')){waiting=[];origin="";beds=fresh();select(1,false);window.scrollTo(0,0)}}
