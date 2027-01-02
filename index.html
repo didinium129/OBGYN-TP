@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#edf4f8"><title>Duty Textpass • ER & Ward</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#edf4f8"><title>Duty Textpass • ER, Ward & LR</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <style>
 body{margin:0;background:#f7ebd2;color:#432b25;font:15px system-ui}
@@ -7,9 +7,11 @@ header{max-width:620px;margin:auto;padding:10px 14px 0}nav{display:flex;align-it
 a{margin-left:auto;padding-right:0}button[aria-pressed=true]{background:#a0441b;color:white}
 p{font-size:13px;line-height:1.45;margin:8px 0;color:#735343}
 iframe{width:100%;border:0;display:block;height:80vh}iframe[hidden]{display:none}
+@media(max-width:400px){nav{gap:3px}nav button,#logout{font-size:11px;padding-inline:3px}}
 </style>
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}#login{margin:9vh auto 0;padding:25px;max-width:420px;background:white;border-radius:20px;border:1px solid #dedfd8}h1{font:34px Georgia;margin:12px 0}input{display:block;border:1px solid #cbd7d0;padding:13px;width:100%;border-radius:10px;margin:6px 0 16px;font:16px system-ui}label,small{font:bold 12px system-ui;color:#735343}#login button{width:100%;margin-top:6px}#signin{background:#a0441b;color:white}#logout{margin-left:auto}#msg,#status{white-space:pre-line;font-size:14px}#msg{color:#943e14}#retry{padding:6px}button:disabled{opacity:.6}iframe{height:calc(100dvh - 105px)}
+@media(max-width:400px){nav{gap:3px}nav button,#logout{font-size:11px;padding-inline:3px}}
 </style>
 <style>
 header{max-width:840px;padding:9px 12px 0}
@@ -23,6 +25,7 @@ nav button[aria-pressed=true],#login #signin{background:#a0441b;box-shadow:0 2px
 .clinical nav button[aria-pressed=true],.clinical #login #signin{background:#254a8c;color:white;border-color:#163467;box-shadow:0 2px #163467}
 .clinical #status{color:#125e5d}.clinical #login{background:white;border-color:#c3d6e3;box-shadow:0 3px #d1e1ec}.clinical #login input{border-color:#bdd0df}.clinical #login :is(p,label,small){color:#46617b}
 @media(max-width:520px){header{padding-inline:6px}nav{gap:4px}nav button,#logout{font-size:clamp(11px,3.2vw,13px);padding:9px 5px}nav button{flex-grow:1}}
+@media(max-width:400px){nav{gap:3px}nav button,#logout{font-size:11px;padding-inline:3px}}
 </style><header>
 <form id="login" hidden>
 <small>OB–GYN &nbsp; / &nbsp; PRIVATE WORKSPACE</small>
@@ -35,9 +38,9 @@ nav button[aria-pressed=true],#login #signin{background:#a0441b;box-shadow:0 2px
 <p id="msg" role="alert"></p>
 <p>Use only information approved for cloud storage by your institution.</p>
 </form>
-<div id="bar" hidden><nav aria-label="Duty Textpass"><button id="er">ER</button><button id="ward">Ward</button><button id="nicu">NICU</button><button id="transfer">Transfer</button><button id="logout">Cloud access</button></nav>
+<div id="bar" hidden><nav aria-label="Duty Textpass"><button id="er">ER</button><button id="ward">Ward</button><button id="lr" title="Labor Room">LR</button><button id="nicu">NICU</button><button id="transfer">Transfer</button><button id="logout">Cloud access</button></nav>
 <span id="status" role="status"></span> <button id="retry" hidden>Retry</button></div>
 </header>
 <main id="forms" hidden></main>
-<script src="./cloud.js?v=round4"></script></html>
+<script src="./cloud.js?v=nst1"></script></html>
 

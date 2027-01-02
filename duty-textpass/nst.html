@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CTG / NST tracking</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:620px;padding:8px 12px 40px;background:#edf4f8;color:#17314e;font:15px system-ui}
+header,section,details{background:white;border:1px solid #bbcfdf;border-radius:14px;padding:15px;margin-bottom:13px;box-shadow:0 3px #d5e4ef}
+header{background:#204681;color:white;display:flex;align-items:center;gap:10px}
+h1,h2,summary{font:bold 17px monospace;margin:0}
+h1{font-size:20px}h2,summary{color:#244982}
+small{display:block;margin-top:6px;line-height:1.45}
+button,summary{cursor:pointer}
+button{background:#edf6ff;color:#234578;font-weight:bold;border:1px solid #b7cee7;border-radius:9px;padding:10px}
+header button{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+label{display:block;font-size:13px;font-weight:650;margin-top:13px;min-width:0}
+input,textarea,select{display:block;width:100%;min-width:0;font:16px system-ui;color:#183750;border:1px solid #aec5d8;background:#f7fbff;border-radius:9px;margin-top:5px;padding:10px;min-height:44px}
+textarea{resize:vertical}
+b{display:inline-block;background:#d8f4ee;color:#126456;padding:2px 6px;border-radius:4px;margin-right:4px}
+.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.actions button{font-size:13px;padding:8px}
+#copy{background:#244982;color:white;font-size:16px;width:100%;padding:13px}
+pre{font:15px/1.55 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+@media(max-width:370px){.grid{display:block}h1{font-size:17px}}
+</style>
+<form autocomplete="off" id="tracker">
+<header><div><h1>Labor Room · CTG / NST</h1><small>Device only · Reset between patients, even if you sign out.</small></div><button type="button" id="clear">Reset</button></header>
+<section>
+<h2>Patient & tracing time</h2>
+<label>Patient name or identifier<input name="patient" autocapitalize="characters" required></label>
+<div class="grid">
+<label>Location<select name="unit"><option>LR</option><option>Ward</option><option>ER</option></select></label>
+<label>As of · Manila time<input type="time" name="stamp" required></label>
+</div>
+<button type="button" id="now" style="margin-top:8px">Use current time</button>
+</section>
+<section>
+<h2>Fetal tracing</h2>
+<div class="grid">
+<label><b>B</b>Baseline FHR<input name="baseline" placeholder="e.g. 140s" required></label>
+<label><b>V</b>Variability<input name="variability" list="variation" required placeholder="Select or type"></label>
+</div>
+<datalist id="variation"><option>normal</option><option>reduced</option><option>increased</option><option>moderate</option><option>minimal</option><option>absent</option><option>marked</option></datalist>
+<label><b>A</b>Accelerations<input name="accels" placeholder="Peak or description" required></label>
+<label><b>D</b>Decelerations<input name="decels" placeholder="Type, frequency and duration" required></label>
+<label><b>C</b>Contractions<input name="contractions" placeholder="Intensity, interval and duration" required></label>
+</section>
+<details id="support"><summary>IV fluids, oxygen & vital signs</summary>
+<small>Optional · Filled fields appear in the relay even when collapsed.</small>
+<label>Mainline<input name="mainline" list="fluid" placeholder="Fluid, volume and rate"></label>
+<label>Sidedrip<input name="side" list="fluid" placeholder="Enter full order"></label>
+<datalist id="fluid"></datalist>
+<div class="grid">
+<label>Oxygen device<input name="oxygen" list="devices"></label>
+<label>Flow (L/min)<input name="flow" inputmode="decimal"></label>
+<label>BP (mmHg)<input name="bp"></label>
+<label>PR (bpm)<input name="pr" inputmode="numeric"></label>
+<label>RR (cpm)<input name="rr" inputmode="numeric"></label>
+<label>Temp (°C)<input name="temp" inputmode="decimal"></label>
+<label>SpO₂ (%)<input name="sat" inputmode="numeric"></label>
+</div>
+<datalist id="devices"><option>Nasal cannula</option><option>Simple face mask</option><option>Venturi mask</option><option>Non-rebreather mask</option><option>High-flow nasal cannula</option><option>Bag-mask ventilation</option><option>Mechanical ventilation</option></datalist>
+</details>
+<section>
+<h2>Assessment & plan</h2>
+<small>Enter the clinical assessment manually. No automatic interpretation.</small>
+<label>Assessment<input name="assessment" required></label>
+<label>Plan<textarea name="plan" rows="2" required></textarea></label>
+</section>
+<section>
+<h2>Relay preview</h2>
+<pre id="preview"></pre>
+<button id="copy">Copy relay</button>
+<small role="status" id="feedback"></small>
+</section>
+</form>
+<script>
+const form=document.querySelector('form'), fields=form.elements, preview=document.querySelector('pre'), feedback=document.querySelector('#feedback')
+const get=k=>fields.namedItem(k).value.trim()
+function snapshot(){return Object.fromEntries(new FormData(form))}
+function restore(data){
+ for(const key of Object.keys(snapshot())) if(typeof data[key]==='string')fields.namedItem(key).value=data[key]
+ document.querySelector('#support').open=Array.from(document.querySelectorAll('#support input')).some(i=>i.value)
+ render()
+}
+function now(){
+ fields.stamp.value=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())
+ render()
+}
+function choices(key,values){
+ const row=document.createElement('div')
+ row.className='actions'
+ fields.namedItem(key).parentElement.after(row)
+ for(const value of values){
+  const btn=document.createElement('button')
+  btn.type='button';btn.textContent=value
+  btn.onclick=()=>{fields.namedItem(key).value=value;render()}
+  row.append(btn)
+ }
+}
+choices('accels',['present','absent'])
+choices('decels',['none','early','variable','late','prolonged'])
+choices('contractions',['none','irregular'])
+choices('assessment',['NST Reactive','NST Non-Reactive','FIGO Normal','FIGO Suspicious','FIGO Pathological'])
+for(const fluid of ['PLR','D5LR','PNSS'])for(const rate of ['x 8h','x 10h','KVO'])document.querySelector('#fluid').append(new Option(fluid+' 1 L '+rate))
+function bold(s,serif=false){return s.replace(/[A-Za-z0-9]/g,c=>String.fromCodePoint(
+ /[0-9]/.test(c)?0x1d7ec+Number(c):(serif?0x1d400:0x1d5d4)+c.charCodeAt(0)-(/[A-Z]/.test(c)?65:71)))}
+function render(){
+ feedback.textContent=''
+ const [hour,min]=get('stamp').split(':')
+ const time=hour?(hour%12||12)+':'+min+(hour>=12?' PM':' AM'):'_____'
+ const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',hourCycle:'h23'}).format(new Date()))
+ const lines=['Good '+(h<12?'morning':h<18?'afternoon':'evening')+', docs! Respectfully relaying the latest tracing of px '+bold(get('patient').toUpperCase()||'_____',true)+' as of '+time+' here at the '+get('unit')+':',
+ ['baseline','variability','accels','decels','contractions'].map((key,i)=>bold('BVADC'[i])+' '+(get(key)||'_____')).join('\n')]
+ const main=get('mainline'), side=get('side')
+ if(main||side)lines.push(bold('IVF')+':\n'+(side?[main&&'Mainline: '+main,'Sidedrip: '+side].filter(Boolean).join('\n'):main))
+ const measure=(k,u)=>get(k)+(/^\d+(?:[./]\d+)?$/.test(get(k))?(u==='%'?'':' ')+u:'')
+ if(get('oxygen')||get('flow'))lines.push(bold('O2')+':\n'+[get('oxygen'),get('flow')&&measure('flow','L/min')].filter(Boolean).join(' @ '))
+ const vs=[['bp','BP','mmHg'],['pr','PR','bpm'],['rr','RR','cpm'],['temp','T','°C'],['sat','O₂','%']].filter(([k])=>get(k)).map(([k,l,u])=>l+': '+measure(k,u))
+ if(vs.length)lines.push(bold('Vital Signs')+':\n'+vs.join('\n'))
+ lines.push(bold('Assessment')+':\n'+(get('assessment')||'_____'),bold('Plan')+':\n'+(get('plan')||'_____'),'Thank you Docs!')
+ preview.textContent=lines.join('\n\n')
+}
+form.oninput=render
+form.onchange=render
+document.querySelector('#now').onclick=now
+document.querySelector('#clear').onclick=()=>{
+ if(confirm('Clear this NST draft on this device?')){form.reset();document.querySelector('#support').open=false;now()}
+}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ for(const field of form.querySelectorAll('[required]'))if(!field.value.trim()){feedback.textContent='Complete the required fields first.';field.focus();return}
+ render()
+ try{await navigator.clipboard.writeText(preview.textContent);feedback.textContent='Copied. Review before sending.'}
+ catch{const selection=getSelection();selection.selectAllChildren(preview);feedback.textContent='Use Copy on the selected relay.'}
+}
+now()
+</script>
+</html>

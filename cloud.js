@@ -1,6 +1,6 @@
 'use strict'
 const base='https://ibbakrgszizfqfrkmbkc.supabase.co',key='sb_publishable_Bb8HKgY3Og_3oLQ8nVvKoQ_yCG__6_a'
-const el=id=>document.getElementById(id), modes=['er','ward']
+const el=id=>document.getElementById(id), modes=['er','ward','nst']
 let cloudEnabled=false
 let session,refreshing,renewTimer,states=[],closing=false
 async function request(path,payload,token){
@@ -26,14 +26,15 @@ async function rpc(body){
 }
 function warn(message){el('status').textContent=message;el('retry').hidden=false}
 function switchForm(){
- const target=location.hash.slice(1)
- const current=target==='ward'?'ward':'er'
+ const target=location.hash==='#lr'?'nst':location.hash.slice(1)
+ const current=modes.includes(target)?target:'er'
  const tool=['nicu','transfer'].includes(target)?target:null
  document.body.classList.add('clinical')
  document.querySelector('meta[name="theme-color"]').content='#edf4f8'
- for(const s of states){s.frame.hidden=s.mode!==current;el(s.mode).setAttribute('aria-pressed',String(!tool&&!s.frame.hidden))}
+ for(const s of states){s.frame.hidden=s.mode!==current;el(s.mode==='nst'?'lr':s.mode).setAttribute('aria-pressed',String(!tool&&!s.frame.hidden))}
  for(const id of ['nicu','transfer'])el(id).setAttribute('aria-pressed',String(tool===id))
  const er=states.find(s=>s.mode==='er')?.frame.contentWindow
+ show()
  const panel=er?.document.getElementById('handoff')
  if(!panel)return
  panel.onclose=()=>{if(!panel.open&&['#nicu','#transfer'].includes(location.hash)){
@@ -44,23 +45,23 @@ function switchForm(){
   else er.openHandoff(tool==='transfer')
  }else if(panel.open)panel.close()
 }
-for(const mode of [...modes,'nicu','transfer'])el(mode).onclick=()=>location.hash=mode
+for(const mode of ['er','ward','lr','nicu','transfer'])el(mode).onclick=()=>location.hash=mode
 window.onhashchange=switchForm
 function show(){
- if(!session&&!db)return warn('Device storage unavailable. Copy before leaving.')
+ if(!db&&(!session||['#lr','#nst'].includes(location.hash)))return warn('Device storage unavailable. Copy before leaving.')
  const conflict=states.find(s=>s.conflict)
  if(conflict)return warn(conflict.mode.toUpperCase()+' changed elsewhere. Copy unsaved work before reloading.')
  const error=states.find(s=>s.error)
  if(error)return warn(error.mode.toUpperCase()+' unsaved. Keep this tab open and retry.')
  el('retry').hidden=true
- el('status').textContent=states.some(s=>s.busy||s.data()!==s.last)?'Saving…':session?'☁ Saved · Sign out when finished':'✓ Saved on this device'
+ el('status').textContent=states.some(s=>s.busy||s.data()!==s.last)?'Saving…':session?'☁ ER & Ward saved · NST on device only':'✓ Saved on this device'
 }
 async function save(s){
  if(closing||s.busy||s.conflict||s.data()===s.last)return
  s.busy=true;s.error=false;show()
  const body=s.data()
  try{
- const result=session?await rpc({p_mode:s.mode,p_rev:s.rev,p_body:JSON.parse(body)}):await localWrite(s,body)
+ const result=session&&s.mode!=='nst'?await rpc({p_mode:s.mode,p_rev:s.rev,p_body:JSON.parse(body)}):await localWrite(s,body)
  if(!result.rev)s.conflict=true
  else{s.rev=result.rev;s.last=body}
  }catch{s.error=true}
@@ -70,7 +71,7 @@ async function save(s){
 function attach(mode,record){
  return new Promise((resolve,reject)=>{
  const frame=document.createElement('iframe')
- frame.title=mode==='er'?'ER admissions':'Ward vital signs';frame.allow='clipboard-write';frame.hidden=true
+ frame.title=mode==='nst'?'CTG / NST tracking':mode==='er'?'ER admissions':'Ward vital signs';frame.allow='clipboard-write';frame.hidden=true
  frame.onload=()=>{
  try{
  const w=frame.contentWindow
@@ -87,7 +88,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'caps1':'round4');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='nst'?'nst1':mode==='er'?'caps1':'round4');el('forms').append(frame)
  })
 }
 async function login(create){
@@ -104,8 +105,9 @@ async function login(create){
  if(!s?.access_token){el('msg').textContent='Check your email to confirm your account, then return here to sign in. If already registered, sign in.';return}
  accept(s)
  const drafts=await rpc({})
- el('forms').replaceChildren()
- states=await Promise.all(modes.map(m=>attach(m,drafts[m])))
+ const tracker=states.find(s=>s.mode==='nst')
+ for(const s of states)if(s!==tracker)s.frame.remove()
+ states=[...await Promise.all(['er','ward'].map(m=>attach(m,drafts[m]))),tracker]
  el('logout').textContent='Sign out'
  switchForm();el('login').hidden=true;el('bar').hidden=el('forms').hidden=false;show()
  }catch(e){
