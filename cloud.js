@@ -54,7 +54,7 @@ function show(){
  const error=states.find(s=>s.error)
  if(error)return warn(error.mode.toUpperCase()+' unsaved. Keep this tab open and retry.')
  el('retry').hidden=true
- el('status').textContent=states.some(s=>s.busy||s.data()!==s.last)?'Saving…':session?'☁ ER & Ward saved · NST on device only':'✓ Saved on this device'
+ el('status').textContent=states.some(s=>s.busy||s.data()!==s.last)?'Saving…':session?'☁ ER & Ward saved · LR on device only':'✓ Saved on this device'
 }
 async function save(s){
  if(closing||s.busy||s.conflict||s.data()===s.last)return
@@ -71,7 +71,7 @@ async function save(s){
 function attach(mode,record){
  return new Promise((resolve,reject)=>{
  const frame=document.createElement('iframe')
- frame.title=mode==='nst'?'CTG / NST tracking':mode==='er'?'ER admissions':'Ward vital signs';frame.allow='clipboard-write';frame.hidden=true
+ frame.title=mode==='nst'?'CTG / NST and post-partum monitoring':mode==='er'?'ER admissions':'Ward vital signs';frame.allow='clipboard-write';frame.hidden=true
  frame.onload=()=>{
  try{
  const w=frame.contentWindow
@@ -88,7 +88,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='nst'?'nst1':mode==='er'?'caps1':'round4');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='nst'?'pp1':mode==='er'?'caps1':'round4');el('forms').append(frame)
  })
 }
 async function login(create){

@@ -25,6 +25,35 @@ b{display:inline-block;background:#d8f4ee;color:#126456;padding:2px 6px;border-r
 pre{font:15px/1.55 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 @media(max-width:370px){.grid{display:block}h1{font-size:17px}}
 </style>
+<style>
+[hidden]{display:none!important}
+nav{display:flex;background:#dbe7f2;padding:4px;border-radius:12px;margin-bottom:12px}
+nav button{flex:1;background:transparent;border:0;font-size:14px}
+nav button[aria-pressed=true]{background:white;box-shadow:0 2px 4px #16376725}
+#post .top,.sign{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sign{border-bottom:1px solid #dfebf4;padding-block:7px;font-size:14px}
+.sign button{min-width:43px;font-size:18px;padding:8px}
+.sign button[aria-pressed=true]{background:#204681;color:white}
+#post h3{font-size:15px;margin-bottom:0}
+#post .top button{color:#923e3e;background:#fff;border-color:#e7caca}
+#post .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#addPatient,#copyPP{width:100%;padding:13px;font-size:16px}
+#addPatient{margin-bottom:14px;border:1px dashed #49769d}
+#copyPP{background:#204681;color:white}
+#post :focus-visible{outline:3px solid #208899}
+</style>
+<nav aria-label="Labor Room"><button id="nstTab" aria-pressed="true">CTG / NST</button><button id="ppTab" aria-pressed="false">Post-Partum</button></nav>
+<form id="post" hidden autocomplete="off">
+<header><div><h1>Post-Partum VS</h1><small>Saved on this device only. Reset after handoff.</small></div><button type="button" id="clearPP">Reset</button></header>
+<section><h2>Rounds</h2>
+<label>Location<input name="place" value="PERINAT PACU" required></label>
+<label>Greeting<select name="greeting"><option>Auto · Manila time</option><option>Good morning</option><option>Good afternoon</option><option>Good evening</option></select></label>
+</section>
+<div id="patients"></div>
+<button type="button" id="addPatient">＋ Add patient</button>
+<section><h2>Relay preview</h2><pre id="ppPreview"></pre>
+<button id="copyPP" type="submit">Copy post-partum relay</button><small id="ppFeedback" role="status"></small></section>
+</form>
 <form autocomplete="off" id="tracker">
 <header><div><h1>Labor Room · CTG / NST</h1><small>Device only · Reset between patients, even if you sign out.</small></div><button type="button" id="clear">Reset</button></header>
 <section>
@@ -77,11 +106,125 @@ pre{font:15px/1.55 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;user-se
 </section>
 </form>
 <script>
-const form=document.querySelector('form'), fields=form.elements, preview=document.querySelector('pre'), feedback=document.querySelector('#feedback')
+const form=document.querySelector('#tracker'), fields=form.elements, preview=document.querySelector('#preview'), feedback=document.querySelector('#feedback')
 const get=k=>fields.namedItem(k).value.trim()
-function snapshot(){return Object.fromEntries(new FormData(form))}
+const post=document.querySelector('#post'), patients=document.querySelector('#patients')
+const ppPreview=document.querySelector('#ppPreview'), ppFeedback=document.querySelector('#ppFeedback')
+const signs=['Headache','Nausea/vomiting','DOB','Chest discomfort','Well-contracted uterus','Minimal vaginal bleeding']
+const vitals=['BP','PR','RR','T','O2','IVF']
+const cards=()=>Array.from(patients.children)
+function switchLR(isPost){
+ post.hidden=!isPost;form.hidden=isPost
+ document.querySelector('#nstTab').setAttribute('aria-pressed',String(!isPost))
+ document.querySelector('#ppTab').setAttribute('aria-pressed',String(isPost))
+ if(isPost)renderPP()
+}
+document.querySelector('#nstTab').onclick=()=>switchLR(false)
+document.querySelector('#ppTab').onclick=()=>switchLR(true)
+function readCard(card){
+ return Object.fromEntries(Array.from(card.querySelectorAll('input,select'),field=>[field.name,field.value]))
+}
+function snapshot(){
+ return {...Object.fromEntries(new FormData(form)),postpartum:{place:post.elements.place.value,greeting:post.elements.greeting.value,rows:cards().map(readCard),active:!post.hidden}}
+}
+function loadPP(saved){
+ post.reset()
+ patients.replaceChildren()
+ if(saved){
+  post.elements.place.value=saved.place
+  post.elements.greeting.value=saved.greeting
+ }
+ for(const row of saved?.rows?.length?saved.rows:[{}])addCard(row)
+ switchLR(!!saved?.active)
+ renderPP()
+}
+function addCard(row={}){
+ const card=document.createElement('section')
+ card.innerHTML=`<div class="top"><h2></h2><button type="button">Remove</button></div>
+ <label>Patient name or identifier<input name="who" required autocapitalize="characters"></label>
+ <label>Delivery<select name="delivery"><option value="">Select if known</option><option>NSVD</option><option>CS</option><option>Other</option></select></label>
+ <div class="grid">${vitals.slice(0,5).map(k=>`<label>${k==='O2'?'O2 (%)':k}<input name="${k}" required inputmode="${k==='BP'?'text':'decimal'}"></label>`).join('')}</div>
+ <label>IVF<input name="IVF" required placeholder="Fluid and rate, heplock or none"></label>
+ <label><input type="checkbox" name="include" style="display:inline;width:18px;min-height:0;height:18px;vertical-align:middle"> Include urine output</label>
+ <label hidden>Urine output · include units and interval<input name="urine" placeholder="mL over … hours"></label>
+ <h3>S/O</h3><small>Select − or + for each finding.</small>
+ ${signs.map((label,i)=>`<div class="sign" role="group" aria-label="${label}"><span style="flex:1">${label}</span><input type="hidden" name="sign${i}"><button type="button" aria-label="Negative ${label}" value="-">−</button><button type="button" aria-label="Positive ${label}" value="+">+</button></div>`).join('')}
+ <label>Additional findings (optional)<input name="notes"></label>`
+ const field=k=>card.querySelector('[name="'+k+'"]')
+ for(const input of card.querySelectorAll('input,select'))if(typeof row[input.name]==='string')input.value=row[input.name]
+ const include=field('include'), urine=field('urine')
+ include.checked=row.include==='yes'
+ function toggleUrine(){
+  include.value=include.checked?'yes':'no'
+  urine.parentElement.hidden=!include.checked
+ }
+ toggleUrine()
+ include.onchange=()=>{toggleUrine();renderPP()}
+ field('delivery').onchange=()=>{
+  include.checked=field('delivery').value==='CS'||!!urine.value.trim()
+  toggleUrine();renderPP()
+ }
+ card.querySelector('.top button').onclick=()=>{
+  if(!confirm('Remove this patient from the post-partum draft?'))return
+  card.remove();if(!patients.children.length)addCard()
+  renderPP()
+ }
+ for(const group of card.querySelectorAll('.sign')){
+  const value=group.querySelector('input')
+  const sync=()=>group.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.value===value.value)))
+  sync()
+  for(const btn of group.querySelectorAll('button'))btn.onclick=()=>{
+   value.value=value.value===btn.value?'':btn.value;sync();renderPP()
+  }
+ }
+ patients.append(card)
+ return card
+}
+function renderPP(){
+ ppFeedback.textContent=''
+ const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',hourCycle:'h23'}).format(new Date()))
+ const greeting=post.elements.greeting.selectedIndex?post.elements.greeting.value:'Good '+(hour<12?'morning':hour<18?'afternoon':'evening')
+ const sections=[greeting+', Docs! Respectfully sending the Post-Partum VS of patients here at '+(post.elements.place.value.trim()||'_____')]
+ cards().forEach((card,i)=>{
+  card.querySelector('h2').textContent='☀️ Patient '+(i+1)
+  const row=readCard(card)
+  const lines=['☀️ '+(row.who.trim().toUpperCase()||'_____')]
+  for(const k of vitals){
+   let v=row[k].trim()
+   if(k==='O2'&&/^\d+(\.\d+)?$/.test(v))v+='%'
+   lines.push(k+': '+(v||'_____'))
+  }
+  if(row.include==='yes'&&row.urine.trim())lines.push('UO: '+row.urine.trim())
+  lines.push('','S/O:',...signs.map((label,j)=>'('+(row['sign'+j]||'?')+') '+label))
+  if(row.notes.trim())lines.push(row.notes.trim())
+  sections.push(lines.join('\n'))
+ })
+ ppPreview.textContent=[...sections,'Thank you, Docs!'].join('\n\n')
+}
+post.oninput=post.onchange=renderPP
+document.querySelector('#addPatient').onclick=()=>{const card=addCard();renderPP();card.querySelector('input').focus()}
+document.querySelector('#clearPP').onclick=()=>{if(confirm('Clear all post-partum patients? Your NST draft will stay intact.'))loadPP({active:true,place:'PERINAT PACU',greeting:'Auto · Manila time'})}
+post.onsubmit=async e=>{
+ e.preventDefault()
+ renderPP()
+ for(const input of post.querySelectorAll('[required],input[type=hidden]')){
+  if(!input.value.trim()){
+   const target=input.type==='hidden'?input.nextElementSibling:input
+   target.focus()
+   target.setCustomValidity('Complete this field or choose a sign.')
+   target.reportValidity();target.setCustomValidity('')
+   ppFeedback.textContent='Complete all fields and S/O signs before copying.'
+   return
+  }
+ }
+ try{await navigator.clipboard.writeText(ppPreview.textContent);ppFeedback.textContent='Copied. Review before sending.'}
+ catch{getSelection().selectAllChildren(ppPreview);ppFeedback.textContent='Use Copy on the selected relay.'}
+}
+loadPP()
+
 function restore(data){
- for(const key of Object.keys(snapshot())) if(typeof data[key]==='string')fields.namedItem(key).value=data[key]
+ loadPP(data.postpartum)
+ for(const key of new FormData(form).keys()) if(typeof data[key]==='string')fields.namedItem(key).value=data[key]
  document.querySelector('#support').open=Array.from(document.querySelectorAll('#support input')).some(i=>i.value)
  render()
 }
