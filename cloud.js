@@ -87,7 +87,7 @@ function attach(mode,record){
  resolve(s)
  }catch(e){reject(e)}
  }
- frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'caps1':'epo1');el('forms').append(frame)
+ frame.src='./duty-textpass/'+mode+'.html?v='+(mode==='er'?'caps1':'round4');el('forms').append(frame)
  })
 }
 async function login(create){

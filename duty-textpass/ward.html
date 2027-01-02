@@ -46,7 +46,7 @@ html:has(dialog[open]){overflow:hidden}
 #editor .identity{grid-template-columns:minmax(0,1fr) minmax(112px,32%)}
 #editor .columns{gap:26px}
 #editor .columns>div+div>label+label,#locLabel{margin-top:12px}
-#editor .vitals>label:first-child{grid-column:1/-1}
+#editor .vitals{grid-template-columns:minmax(64px,.85fr) minmax(84px,1.2fr) minmax(65px,.95fr);align-items:center;gap:6px 8px} #editor .vitals input{min-width:0;margin:0;padding:8px 6px} #editor .vitals .prev-vs{font-size:15px;min-height:44px;padding:8px 6px;background:#f0eee8;border:1px solid #ded8ca;border-radius:8px;overflow-wrap:anywhere;display:flex;align-items:center;color:#65594d} #editor .vitals .vs-head{font-size:11px;font-weight:700;color:#735343;line-height:1.2} #editor .vitals label{font-size:12px;overflow-wrap:anywhere} #carryHint{color:#8b4a13} #confirmStatus{background:#fff2ce;color:#795018;border-color:#e4c67c}
 #editor .vitals input{font-size:18px}
 #editor label{margin-bottom:0;line-height:1.5}
 #editor input,#editor select,#editor textarea{margin:6px 0 0;min-height:48px}
@@ -78,14 +78,15 @@ html:has(dialog[open]){overflow:hidden}
 <details id="prior" hidden><summary>Previous readings · reference only</summary></details>
 <div class="columns">
 <div><h3>Vital signs</h3><div class="vitals">
-<label>Blood pressure<input id="bp" placeholder="Systolic / diastolic" autocomplete="off"></label>
-<label>Temp (°C)<input id="temp" inputmode="decimal"></label>
-<label>HR (bpm)<input id="hr" inputmode="numeric"></label>
-<label>RR (/min)<input id="rr" inputmode="numeric"></label>
-<label>SpO₂ (%)<input id="o2" inputmode="numeric"></label>
+<span class="vs-head">Reading</span><span class="vs-head">Current</span><span class="vs-head" id="previousHeading">Previous</span>
+<label for="bp">Blood pressure</label><input id="bp" placeholder="120/80" autocomplete="off"><span id="prev-bp" class="prev-vs" aria-label="Previous Blood pressure">—</span>
+<label for="temp">Temp (°C)</label><input id="temp" inputmode="decimal"><span id="prev-temp" class="prev-vs" aria-label="Previous Temp (°C)">—</span>
+<label for="hr">HR (bpm)</label><input id="hr" inputmode="numeric"><span id="prev-hr" class="prev-vs" aria-label="Previous HR (bpm)">—</span>
+<label for="rr">RR (/min)</label><input id="rr" inputmode="numeric"><span id="prev-rr" class="prev-vs" aria-label="Previous RR (/min)">—</span>
+<label for="o2">SpO₂ (%)</label><input id="o2" inputmode="numeric"><span id="prev-o2" class="prev-vs" aria-label="Previous SpO₂ (%)">—</span>
 </div></div>
-<div><h3>Observations</h3>
-<label>Status<input id="status" placeholder="e.g. Breastfeeding or LR"></label>
+<div><h3>Observations</h3><p id="carryHint" hidden>Carried forward from last round. Check if still accurate, especially FHB and infusions.</p>
+<label>Status<input id="status" placeholder="e.g. Breastfeeding or LR"></label><button id="confirmStatus" type="button" hidden>Confirm status for this round</button>
 <label>IVF / sidedrip<textarea id="iv" rows="2" placeholder="One line per infusion"></textarea></label>
 <label>FHB / other notes<textarea id="notes" rows="2" placeholder="Include labels, e.g. FHB: 140s RLQ"></textarea></label></div></div>
 <p>Entries update as you type. Blank fields are omitted.</p>
@@ -94,6 +95,6 @@ html:has(dialog[open]){overflow:hidden}
 </dialog>
 <button id=bulk>Mark unchecked beds vacant</button>
 <section id=result><strong>Textpass preview</strong><p id=warning></p><textarea readonly rows=12 id=preview></textarea><button id=copy class=main>Copy textpass</button></section>
-<p>Next round saves observations as reference. Clear all resets the census.</p>
+<p>Next round clears VS only, keeps the previous VS for comparison, and retains observations. Clear all resets the census.</p>
 <div class=row><button id=round>Next round</button><button id=reset>Clear all</button></div>
-<script src="ward.js?v=epo1"></script></html>
+<script src="ward.js?v=round4"></script></html>
